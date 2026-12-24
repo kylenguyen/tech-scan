@@ -1,11 +1,15 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { InitiativeDetail } from "../api/types";
 import InitiativePage from "../pages/InitiativePage";
-import type { MockResponse } from "./utils";
+import type { MockCall, MockResponse } from "./utils";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
 
-function mockInitiative(detail: InitiativeDetail | MockResponse): {
+function mockInitiative(
+  detail: InitiativeDetail | MockResponse,
+  routes: Record<string, MockResponse | ((call: MockCall) => MockResponse)> = {},
+): {
   calls: { method: string; url: string; body: unknown }[];
 } {
   const route =
@@ -14,6 +18,7 @@ function mockInitiative(detail: InitiativeDetail | MockResponse): {
     "GET /api/auth/me": json(fixtures.me),
     "GET /api/meta": json(fixtures.meta),
     "GET /api/initiatives/7": route,
+    ...routes,
   });
 }
 
@@ -41,7 +46,7 @@ describe("Initiative page", () => {
       screen.getByText("United Kingdom · Leeds City Council · Pilot"),
     ).toBeInTheDocument();
 
-    const relevanceRow = screen.getByText("Relevance").closest("tr");
+    const relevanceRow = screen.getByText("Relevance").closest(".ts-score");
     expect(relevanceRow).not.toBeNull();
     expect(relevanceRow).toHaveTextContent("5");
     expect(relevanceRow).toHaveTextContent("Fits a priority workforce area.");
@@ -84,7 +89,9 @@ describe("Initiative page", () => {
     mockInitiative(fixtures.detail({ label: "file" }));
     renderInitiative();
 
-    expect(await screen.findByText("Label: File")).toBeInTheDocument();
+    expect(
+      within(await screen.findByText("Current label:")).getByText("File"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("Machine-written summary, not yet confirmed by a reviewer."),
     ).not.toBeInTheDocument();
@@ -151,5 +158,106 @@ describe("Initiative page", () => {
     expect(await screen.findByText("Initiative not found.")).toBeInTheDocument();
     const backLink = screen.getByRole("link", { name: "Back to Library" });
     expect(backLink).toHaveAttribute("href", "/library");
+  });
+
+  it("reviewer sets a label", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockInitiative(fixtures.detail({ id: 7, label: null }), {
+      "POST /api/initiatives/7/label": json(fixtures.summary({ id: 7, label: "shortlist" })),
+    });
+
+    renderInitiative();
+
+    const group = await screen.findByRole("group", { name: "Set label" });
+    await user.click(within(group).getByRole("button", { name: "Shortlist" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
+    const post = calls.find((call) => call.method === "POST");
+    expect(post?.url).toBe("/api/initiatives/7/label");
+    expect(post?.body).toEqual({ label: "shortlist", reason_code: null, note: null });
+  });
+
+  it("viewer sees no label buttons", async () => {
+    mockInitiative(fixtures.detail(), {
+      "GET /api/auth/me": json(fixtures.viewer),
+    });
+
+    renderInitiative();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Set label" })).toBeNull();
+  });
+
+  it("undoes the last label", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockInitiative(
+      fixtures.detail({
+        id: 7,
+        label: "file",
+        labels: [
+          {
+            label: "file",
+            reason_code: null,
+            note: null,
+            username: "kyle",
+            suggested_label: null,
+            created_at: "2026-12-21T04:00:00Z",
+          },
+        ],
+      }),
+      {
+        "DELETE /api/initiatives/7/label": json(fixtures.summary({ id: 7, label: null })),
+      },
+    );
+
+    renderInitiative();
+
+    const group = await screen.findByRole("group", { name: "Set label" });
+    expect(within(group).getByRole("button", { name: "File" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: "Undo last label" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+    });
+    const del = calls.find((call) => call.method === "DELETE");
+    expect(del?.url).toBe("/api/initiatives/7/label");
+  });
+
+  it("breadcrumb links back to Library", async () => {
+    mockInitiative(fixtures.detail());
+
+    renderInitiative();
+
+    await screen.findByRole("heading", { level: 1, name: "AI case-note assistant" });
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    const link = within(breadcrumb).getByRole("link", { name: "Library" });
+    expect(link).toHaveAttribute("href", "/library");
+  });
+
+  it("checklist answers are badges", async () => {
+    mockInitiative(
+      fixtures.detail({
+        checklist: [
+          {
+            item: "population_scale",
+            answer: "partly",
+            note: "Smaller cities only",
+          },
+        ],
+      }),
+    );
+
+    renderInitiative();
+
+    const answer = await screen.findByText("Partly");
+    expect(answer.closest("sgds-badge")).not.toBeNull();
+    expect(screen.getByText("Population and scale fit")).toBeInTheDocument();
   });
 });
