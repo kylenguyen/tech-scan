@@ -99,7 +99,14 @@
 
 .review-filter {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sgds-gap-xs);
+}
+
+.review-filter .ts-btn {
+  flex: 1 1 auto;
+  padding: 0 8px;
+  font-size: 0.875rem;
 }
 
 .review-panel {

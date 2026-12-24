@@ -102,3 +102,14 @@
   width: calc(100% - 32px);
   box-sizing: border-box;
 }
+
+@media (max-width: 767px) {
+  .review-actionbar {
+    position: static;
+    box-shadow: none;
+  }
+
+  .review-legend {
+    display: none;
+  }
+}
