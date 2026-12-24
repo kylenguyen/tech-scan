@@ -1,0 +1,31 @@
+# engines: gdelt = news (last 7 days, 30 on first run); openalex = research (last 90 days).
+- {text: '"proactive benefits" families', pillar: A, language: en, engines: [gdelt]}
+- {text: '"automatic enrolment" "child benefit"', pillar: A, language: en, engines: [gdelt]}
+- {text: '"family support" app government', pillar: A, language: en, engines: [gdelt]}
+- {text: '"early childhood" "artificial intelligence"', pillar: A, language: en, engines: [gdelt, openalex]}
+- {text: '"child protection" "predictive analytics"', pillar: A, language: en, engines: [gdelt, openalex]}
+- {text: '"domestic violence" "safety app"', pillar: A, language: en, engines: [gdelt]}
+- {text: 'caregivers "digital platform" government', pillar: A, language: en, engines: [gdelt]}
+- {text: '"older adults" "remote monitoring" "social care"', pillar: A, language: en, engines: [gdelt, openalex]}
+- {text: '"assistive technology" disability government programme', pillar: A, language: en, engines: [gdelt]}
+- {text: 'youth "mental health" chatbot government', pillar: A, language: en, engines: [gdelt]}
+- {text: '"financial assistance" eligibility automation government', pillar: A, language: en, engines: [gdelt]}
+- {text: 'parenting app government pilot', pillar: A, language: en, engines: [gdelt]}
+- {text: '育児 自治体 デジタル', pillar: A, language: ja, engines: [gdelt]}
+- {text: '아동 복지 인공지능', pillar: A, language: ko, engines: [gdelt]}
+- {text: '社会福利 人工智能 家庭', pillar: A, language: zh, engines: [gdelt]}
+- {text: '"social workers" "artificial intelligence"', pillar: B, language: en, engines: [gdelt, openalex]}
+- {text: '"case notes" "artificial intelligence" "social care"', pillar: B, language: en, engines: [gdelt, openalex]}
+- {text: 'caseworkers "digital tool"', pillar: B, language: en, engines: [gdelt]}
+- {text: '"social work" "decision support"', pillar: B, language: en, engines: [openalex]}
+- {text: '"child welfare" "risk assessment" algorithm', pillar: B, language: en, engines: [gdelt, openalex]}
+- {text: '"social care" workforce technology pilot', pillar: B, language: en, engines: [gdelt]}
+- {text: '"social work" "virtual reality" training', pillar: B, language: en, engines: [gdelt, openalex]}
+- {text: '"case management system" "social services"', pillar: B, language: en, engines: [gdelt]}
+- {text: '"social impact bond"', pillar: C, language: en, engines: [gdelt, openalex]}
+- {text: '"outcomes fund"', pillar: C, language: en, engines: [gdelt]}
+- {text: '"challenge prize" care technology', pillar: C, language: en, engines: [gdelt]}
+- {text: 'accelerator "care tech"', pillar: C, language: en, engines: [gdelt]}
+- {text: '"impact investment" family technology', pillar: C, language: en, engines: [gdelt]}
+- {text: '"regulatory sandbox" "social services"', pillar: C, language: en, engines: [gdelt]}
+- {text: '"innovation fund" "social care"', pillar: C, language: en, engines: [gdelt]}

@@ -1,0 +1,29 @@
+# kind: rss for every entry. tier: 0 Singapore baseline, 2 government, 4 research, 5 ecosystem, 6 sector media.
+- {name: "GDS blog (UK)", url: "https://gds.blog.gov.uk/feed/", kind: rss, country: GB, language: en, tier: 2, pillars: [A]}
+- {name: "DWP Digital blog (UK)", url: "https://dwpdigital.blog.gov.uk/feed/", kind: rss, country: GB, language: en, tier: 2, pillars: [A, B]}
+- {name: "DfE Digital blog (UK)", url: "https://dfedigital.blog.gov.uk/feed/", kind: rss, country: GB, language: en, tier: 2, pillars: [A, B]}
+- {name: "UK Department for Education", url: "https://www.gov.uk/government/organisations/department-for-education.atom", kind: rss, country: GB, language: en, tier: 2, pillars: [A]}
+- {name: "UK Department for Work and Pensions", url: "https://www.gov.uk/government/organisations/department-for-work-pensions.atom", kind: rss, country: GB, language: en, tier: 2, pillars: [A]}
+- {name: "UK Department of Health and Social Care", url: "https://www.gov.uk/government/organisations/department-of-health-and-social-care.atom", kind: rss, country: GB, language: en, tier: 2, pillars: [A, B]}
+- {name: "UK Incubator for AI", url: "https://www.gov.uk/government/organisations/incubator-for-artificial-intelligence.atom", kind: rss, country: GB, language: en, tier: 2, pillars: [B]}
+- {name: "e-Estonia", url: "https://e-estonia.com/feed/", kind: rss, country: EE, language: en, tier: 2, pillars: [A, C]}
+- {name: "Japan Digital Agency", url: "https://www.digital.go.jp/rss/news.xml", kind: rss, country: JP, language: ja, tier: 2, pillars: [A]}
+- {name: "Korea Ministry of Health and Welfare", url: "https://www.mohw.go.kr/rss/board.es?mid=a10503000000&bid=0027", kind: rss, country: KR, language: ko, tier: 2, pillars: [A]}
+- {name: "Taiwan Ministry of Health and Welfare", url: "https://www.mohw.gov.tw/rss-16-1.html", kind: rss, country: TW, language: zh, tier: 2, pillars: [A]}
+- {name: "European Commission digital strategy", url: "https://digital-strategy.ec.europa.eu/en/rss.xml", kind: rss, country: EU, language: en, tier: 2, pillars: [A, C]}
+- {name: "Foundations (What Works Centre for Children and Families)", url: "https://foundations.org.uk/feed/", kind: rss, country: GB, language: en, tier: 4, pillars: [A, B]}
+- {name: "MDRC", url: "https://www.mdrc.org/rss.xml", kind: rss, country: US, language: en, tier: 4, pillars: [A]}
+- {name: "Innovate UK", url: "https://www.gov.uk/government/organisations/innovate-uk.atom", kind: rss, country: GB, language: en, tier: 5, pillars: [C]}
+- {name: "Innovate UK Business Connect", url: "https://iuk-business-connect.org.uk/feed/", kind: rss, country: GB, language: en, tier: 5, pillars: [C]}
+- {name: "Stanford Social Innovation Review", url: "https://ssir.org/site/rss_2.0", kind: rss, country: US, language: en, tier: 5, pillars: [C]}
+- {name: "ImpactAlpha", url: "https://impactalpha.com/feed/", kind: rss, country: INT, language: en, tier: 5, pillars: [C]}
+- {name: "NextBillion", url: "https://nextbillion.net/feed/", kind: rss, country: INT, language: en, tier: 5, pillars: [C]}
+- {name: "Fast Company social impact", url: "https://www.fastcompany.com/section/social-impact/rss", kind: rss, country: US, language: en, tier: 6, pillars: [A, C]}
+- {name: "PublicTechnology", url: "https://www.publictechnology.net/feed/", kind: rss, country: GB, language: en, tier: 6, pillars: [A, B]}
+- {name: "StateScoop", url: "https://statescoop.com/feed/", kind: rss, country: US, language: en, tier: 6, pillars: [A, B]}
+- {name: "Route Fifty", url: "https://www.route-fifty.com/rss/all/", kind: rss, country: US, language: en, tier: 6, pillars: [A]}
+- {name: "The Mandarin", url: "https://www.themandarin.com.au/feed/", kind: rss, country: AU, language: en, tier: 6, pillars: [A]}
+- {name: "The Ageing Agenda", url: "https://theageingagenda.com.au/feed/", kind: rss, country: AU, language: en, tier: 6, pillars: [A, B]}
+- {name: "GovTech Singapore media", url: "https://www.tech.gov.sg/media/rss.xml", kind: rss, country: SG, language: en, tier: 0, pillars: [A, B]}
+- {name: "CNA Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", kind: rss, country: SG, language: en, tier: 0, pillars: [A]}
+- {name: "The Straits Times Singapore", url: "https://www.straitstimes.com/news/singapore/rss.xml", kind: rss, country: SG, language: en, tier: 0, pillars: [A]}
