@@ -1,18 +1,14 @@
 import type { JSX } from "react";
+import { Link } from "react-router-dom";
 import type { InitiativeDetail, Meta } from "../../api/types";
 import {
   PillarBadges,
-  ScoreSummary,
   countryName,
   formatDate,
-  formatPercent,
   nameFor,
+  quoteFieldName,
 } from "../../components/common";
-
-function capitalise(value: string): string {
-  if (value.length === 0) return value;
-  return value[0].toUpperCase() + value.slice(1);
-}
+import { RiskBadge, ScoreBars } from "../../components/ui";
 
 export function ItemDetail(props: {
   detail: InitiativeDetail;
@@ -36,20 +32,16 @@ export function ItemDetail(props: {
       ),
   ].join(" · ");
 
-  const quotes = detail.evidence
-    .flatMap((evidence) =>
-      Object.entries(evidence.quotes).map(([field, quote]) => ({
-        documentId: evidence.document_id,
-        url: evidence.url,
-        field,
-        quote,
-      })),
-    )
-    .slice(0, 3);
+  const documents = detail.evidence.slice(0, 3);
 
   return (
     <article className="review-detail">
-      <h2 className="review-detail-name">{detail.name}</h2>
+      <div className="review-detail-head">
+        <h2 className="review-detail-name">{detail.name}</h2>
+        <Link className="review-detail-open" to={`/initiatives/${detail.id}`}>
+          Open initiative page
+        </Link>
+      </div>
       <p className="review-meta-line">{metaLine}</p>
       <div className="review-badges">
         <PillarBadges codes={detail.pillars} />
@@ -58,30 +50,43 @@ export function ItemDetail(props: {
             {nameFor(meta?.tech_types, code)}
           </span>
         ))}
+        {detail.risk_level !== null ? <RiskBadge level={detail.risk_level} /> : null}
       </div>
-      <p className="review-scores">
-        <ScoreSummary item={detail} />
-      </p>
-      {detail.risk_level !== null ? (
-        <p className="review-risk">Risk: {capitalise(detail.risk_level)}</p>
-      ) : null}
+      <ScoreBars scores={detail.scores} priority={detail.priority} />
       {detail.summary !== null ? <p className="review-summary">{detail.summary}</p> : null}
       <section className="review-evidence">
         <h3>Evidence ({detail.evidence.length})</h3>
-        {quotes.map((item, index) => (
-          <div key={`${item.documentId}-${item.field}-${index}`} className="review-quote">
-            <strong>{item.field}</strong>
-            <blockquote>{item.quote}</blockquote>
-            <a href={item.url} target="_blank" rel="noopener noreferrer">
-              {item.url}
-            </a>
-          </div>
-        ))}
+        {documents.map((document) => {
+          const quotes = Object.entries(document.quotes)
+            .filter(([, quote]) => quote !== "")
+            .slice(0, 3);
+          return (
+            <div key={document.document_id} className="review-source">
+              <a
+                href={document.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="review-source-link"
+              >
+                {document.title ?? document.url}
+              </a>
+              {document.source_name !== null ? (
+                <span className="review-source-name">{document.source_name}</span>
+              ) : null}
+              {quotes.map(([field, quote]) => (
+                <figure key={field} className="review-quote">
+                  <blockquote>{quote}</blockquote>
+                  <figcaption>{quoteFieldName(field)}</figcaption>
+                </figure>
+              ))}
+            </div>
+          );
+        })}
+        {detail.evidence.length > 3 ? (
+          <p className="review-more">{detail.evidence.length - 3} more on the initiative page</p>
+        ) : null}
       </section>
       <p className="review-timeline">{timelineText}</p>
-      <p className="review-suggested">
-        {`Suggested: ${nameFor(meta?.labels, detail.suggested_label)} (${formatPercent(detail.suggested_confidence)}) — ${detail.suggested_reason ?? "—"}`}
-      </p>
     </article>
   );
 }

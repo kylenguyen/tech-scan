@@ -506,4 +506,127 @@ describe("Review page", () => {
       await screen.findByText("Nothing to review this week. New items arrive after the next scan."),
     ).toBeInTheDocument();
   });
+
+  it("groups quotes under one source link per document", async () => {
+    const evidence = fixtures.detail().evidence[0];
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+      "GET /api/initiatives/7": json(
+        fixtures.detail({
+          id: 7,
+          name: NAMES[7],
+          evidence: [
+            {
+              ...evidence,
+              quotes: {
+                stage: "The pilot started in March",
+                outcomes_claimed: "Cut admin time by a third",
+              },
+            },
+          ],
+        }),
+      ),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    await screen.findByText("The pilot started in March");
+    expect(screen.getAllByRole("link", { name: "AI case-note assistant pilot" })).toHaveLength(1);
+    expect(screen.getByText("Stage").closest("figcaption")).not.toBeNull();
+    expect(screen.getByText("Outcomes claimed").closest("figcaption")).not.toBeNull();
+  });
+
+  it("links to the initiative page", async () => {
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open initiative page" })).toHaveAttribute(
+      "href",
+      "/initiatives/7",
+    );
+  });
+
+  it("shows scores as bars and risk as a badge", async () => {
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+      "GET /api/initiatives/7": json(
+        fixtures.detail({ id: 7, name: NAMES[7], risk_level: "medium" }),
+      ),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Risk: Medium").closest("sgds-badge")).not.toBeNull();
+    expect(document.querySelectorAll(".ts-score")).toHaveLength(5);
+  });
+
+  it("queue rows show the suggested label and priority", async () => {
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: /AI case-note assistant/ });
+    expect(row.textContent).toContain("Shortlist");
+    expect(row.textContent).toContain("4.3");
+  });
+
+  it("queue filter shows pending or done items", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["done", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "Proactive subsidy" }),
+    ).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Queue items" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+
+    await user.click(screen.getByRole("button", { name: "Done (1)" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Done (1)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Pending (2)" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "All (3)" }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+  });
 });

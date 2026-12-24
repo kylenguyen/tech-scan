@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { SgdsAlert, SgdsBadge, SgdsSkeleton } from "@govtechsg/sgds-web-component/react";
 import { api } from "../api/client";
-import type { CodeLabel, InitiativeSummary, Meta } from "../api/types";
+import type { CodeLabel, Meta } from "../api/types";
 
 export const PILLAR_VARIANT: { A: "primary"; B: "cyan"; C: "purple" } = {
   A: "primary",
@@ -116,23 +116,6 @@ export function useMeta(): UseQueryResult<Meta> {
 export function nameFor(list: CodeLabel[] | undefined, code: string | null): string {
   if (code === null) return "—";
   return list?.find((item) => item.code === code)?.name ?? code;
-}
-
-function formatNumber(value: number | null | undefined): string {
-  return value === null || value === undefined ? "—" : String(value);
-}
-
-export function ScoreSummary(props: { item: InitiativeSummary }): JSX.Element {
-  const { item } = props;
-  const text = [
-    `Priority ${formatNumber(item.priority)}`,
-    `Relevance ${formatNumber(item.scores.relevance)}`,
-    `Novelty ${formatNumber(item.scores.novelty)}`,
-    `Evidence ${formatNumber(item.scores.evidence)}`,
-    `Maturity ${formatNumber(item.scores.maturity)}`,
-    `Transfer ${formatNumber(item.scores.transferability)}`,
-  ].join(" · ");
-  return <span>{text}</span>;
 }
 
 export function LoadingState(): JSX.Element {
