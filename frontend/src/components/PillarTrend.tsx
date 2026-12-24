@@ -1,61 +1,174 @@
 import type { JSX } from "react";
 import type { Overview } from "../api/types";
+import { formatDate } from "./common";
 
 const PILLARS = ["A", "B", "C"] as const;
 
-const PILLAR_COLOURS = {
+const PILLAR_FILL = {
   A: "var(--ts-pillar-a)",
   B: "var(--ts-pillar-b)",
   C: "var(--ts-pillar-c)",
 } as const;
 
-const BAR_WIDTH = 6;
-const BAR_GAP = 2;
-const CHART_HEIGHT = 32;
+const PLOT_LEFT = 40;
+const PLOT_RIGHT = 712;
+const PLOT_TOP = 8;
+const PLOT_BOTTOM = 176;
+const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
+const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
 
-export function PillarTrend({ weeks }: { weeks: Overview["new_by_pillar"] }): JSX.Element {
-  const chartWidth = weeks.length * BAR_WIDTH + Math.max(0, weeks.length - 1) * BAR_GAP;
-  const maxCount = Math.max(
-    0,
-    ...weeks.map((week) => Math.max(week.A, week.B, week.C)),
-  );
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Singapore",
+  });
+}
+
+export function PillarTrend(props: {
+  weeks: Overview["new_by_pillar"];
+  pillarNames: Record<string, string>;
+}): JSX.Element {
+  const { weeks, pillarNames } = props;
+  if (weeks.length === 0) {
+    return <p className="ts-muted">No data yet.</p>;
+  }
+
+  const first = weeks[0];
+  const last = weeks[weeks.length - 1];
+  const groupWidth = PLOT_WIDTH / weeks.length;
+  const barWidth = groupWidth * 0.6;
+  const yMax = Math.max(1, ...weeks.map((week) => week.A + week.B + week.C));
+  const yTicks = [0, Math.round(yMax / 2), yMax];
+
+  function yFor(value: number): number {
+    return PLOT_BOTTOM - (value / yMax) * PLOT_HEIGHT;
+  }
 
   return (
-    <div className="overview-trend">
-      {PILLARS.map((pillar) => {
-        const values = weeks.map((week) => week[pillar]);
-        const label = `Pillar ${pillar} new initiatives per week: ${values.join(", ")}`;
-        return (
-          <div className="overview-trend-row" key={pillar}>
-            <span className="overview-trend-label">{pillar}</span>
-            <svg
-              role="img"
-              aria-label={label}
-              className="overview-trend-chart"
-              width={chartWidth}
-              height={CHART_HEIGHT}
-              viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`}
+    <>
+      <svg
+        role="img"
+        aria-label={`New initiatives per week by pillar, ${formatDate(first.week_start)} to ${formatDate(last.week_start)}`}
+        viewBox="0 0 720 200"
+        className="overview-trend-chart"
+      >
+        {yTicks.map((tick, index) => {
+          const y = yFor(tick);
+          return (
+            <g key={index}>
+              <line
+                x1={PLOT_LEFT}
+                y1={y}
+                x2={PLOT_RIGHT}
+                y2={y}
+                stroke="var(--sgds-border-color-muted)"
+              />
+              <text
+                x={34}
+                y={y}
+                textAnchor="end"
+                dominantBaseline="middle"
+                fontSize="11"
+                fill="var(--sgds-color-subtle)"
+              >
+                {tick}
+              </text>
+            </g>
+          );
+        })}
+
+        {weeks.map((week, index) => {
+          const x =
+            PLOT_LEFT + index * groupWidth + (groupWidth - barWidth) / 2;
+          const heightA = (week.A / yMax) * PLOT_HEIGHT;
+          const heightB = (week.B / yMax) * PLOT_HEIGHT;
+          const heightC = (week.C / yMax) * PLOT_HEIGHT;
+          return (
+            <g key={week.week_start}>
+              {week.A > 0 ? (
+                <rect
+                  data-pillar="A"
+                  x={x}
+                  y={PLOT_BOTTOM - heightA}
+                  width={barWidth}
+                  height={heightA}
+                  fill={PILLAR_FILL.A}
+                />
+              ) : null}
+              {week.B > 0 ? (
+                <rect
+                  data-pillar="B"
+                  x={x}
+                  y={PLOT_BOTTOM - heightA - heightB}
+                  width={barWidth}
+                  height={heightB}
+                  fill={PILLAR_FILL.B}
+                />
+              ) : null}
+              {week.C > 0 ? (
+                <rect
+                  data-pillar="C"
+                  x={x}
+                  y={PLOT_BOTTOM - heightA - heightB - heightC}
+                  width={barWidth}
+                  height={heightC}
+                  fill={PILLAR_FILL.C}
+                />
+              ) : null}
+            </g>
+          );
+        })}
+
+        {weeks.map((week, index) =>
+          index % 2 === 0 ? (
+            <text
+              key={week.week_start}
+              x={PLOT_LEFT + index * groupWidth + groupWidth / 2}
+              y={194}
+              textAnchor="middle"
+              fontSize="11"
+              fill="var(--sgds-color-subtle)"
             >
-              {values.map((count, index) => {
-                const height =
-                  count === 0 || maxCount === 0
-                    ? 1
-                    : Math.max(1, (count / maxCount) * CHART_HEIGHT);
-                return (
-                  <rect
-                    key={weeks[index].week_start}
-                    x={index * (BAR_WIDTH + BAR_GAP)}
-                    y={CHART_HEIGHT - height}
-                    width={BAR_WIDTH}
-                    height={height}
-                    fill={PILLAR_COLOURS[pillar]}
-                  />
-                );
-              })}
-            </svg>
-          </div>
-        );
-      })}
-    </div>
+              {shortDate(week.week_start)}
+            </text>
+          ) : null,
+        )}
+      </svg>
+
+      <ul className="overview-legend">
+        {PILLARS.map((code) => (
+          <li key={code}>
+            <span
+              className="overview-legend-swatch"
+              style={{ background: PILLAR_FILL[code] }}
+            />
+            {`${code} · ${pillarNames[code] ?? code}`}
+          </li>
+        ))}
+      </ul>
+
+      <table className="visually-hidden">
+        <caption>New initiatives per week by pillar</caption>
+        <thead>
+          <tr>
+            <th scope="col">Week</th>
+            <th scope="col">A</th>
+            <th scope="col">B</th>
+            <th scope="col">C</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((week) => (
+            <tr key={week.week_start}>
+              <td>{formatDate(week.week_start)}</td>
+              <td>{week.A}</td>
+              <td>{week.B}</td>
+              <td>{week.C}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }

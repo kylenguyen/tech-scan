@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { SgdsAlert, SgdsCard } from "@govtechsg/sgds-web-component/react";
+import { SgdsAlert } from "@govtechsg/sgds-web-component/react";
 import type { ChangeEvent, JSX } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
@@ -10,9 +10,11 @@ import {
   LoadingState,
   nameFor,
   PillarBadges,
+  pillarOptionLabel,
   useMeta,
 } from "../components/common";
 import { PillarTrend } from "../components/PillarTrend";
+import { buttonClass, KpiCard, PageHeader } from "../components/ui";
 import "./OverviewPage.css";
 
 export default function OverviewPage(): JSX.Element {
@@ -37,31 +39,56 @@ export default function OverviewPage(): JSX.Element {
   const data = overview.data;
   const stages = meta.data?.stages;
   const loading = overview.isPending || meta.isPending;
+  const pillarNames: Record<string, string> = Object.fromEntries(
+    (meta.data?.pillars ?? []).map((item): [string, string] => [
+      item.code,
+      item.name,
+    ]),
+  );
+  const statusText =
+    data === undefined
+      ? null
+      : data.last_run === null
+        ? "No scans yet"
+        : data.last_run.status === "running"
+          ? `Scan running since ${formatDate(data.last_run.started_at)}`
+          : `Last scan ${formatDate(data.last_run.finished_at ?? data.last_run.started_at)} · ${data.last_run.new_documents} new documents · ${data.last_run.initiatives_new} new initiatives`;
 
   return (
     <div className="overview-page">
-      <div className="overview-header">
-        <div>
-          <h1 className="ts-page-title">Overview</h1>
-          {data !== undefined ? (
-            <p className="overview-week">Week of {formatDate(data.week_start)}</p>
-          ) : null}
-        </div>
-        <div className="overview-filter ts-field">
-          <label htmlFor="overview-pillar">Pillar</label>
-          <select
-            id="overview-pillar"
-            className="ts-select"
-            value={pillar ?? ""}
-            onChange={handlePillarChange}
-          >
-            <option value="">All pillars</option>
-            <option value="A">A · Families and society</option>
-            <option value="B">B · Social service professionals</option>
-            <option value="C">C · Ecosystem</option>
-          </select>
-        </div>
-      </div>
+      <PageHeader
+        title="Overview"
+        subtitle={data ? `Week of ${formatDate(data.week_start)}` : undefined}
+        actions={
+          <>
+            <div className="ts-field">
+              <label htmlFor="overview-pillar">Pillar</label>
+              <select
+                id="overview-pillar"
+                className="ts-select"
+                value={pillar ?? ""}
+                onChange={handlePillarChange}
+              >
+                <option value="">All pillars</option>
+                {(meta.data?.pillars ?? []).map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {pillarOptionLabel(item.code, item.name)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {data !== undefined && data.kpis.to_review > 0 ? (
+              <Link to="/review" className={buttonClass("primary")}>
+                {`Start review · ${data.kpis.to_review} items · ~${data.kpis.review_minutes_left} min`}
+              </Link>
+            ) : null}
+          </>
+        }
+      />
+
+      {statusText !== null ? (
+        <p className="overview-status">{statusText}</p>
+      ) : null}
 
       {loading ? (
         <LoadingState />
@@ -75,80 +102,84 @@ export default function OverviewPage(): JSX.Element {
             </SgdsAlert>
           ) : null}
 
-          <div className="ts-cards ts-section">
-            <Link to="/library?sort=recent" className="overview-kpi">
-              <SgdsCard>
-                <span className="overview-kpi-title">New this week</span>
-                <span className="overview-kpi-value">{data.kpis.new_this_week}</span>
-              </SgdsCard>
-            </Link>
-            <Link to="/library?sort=recent" className="overview-kpi">
-              <SgdsCard>
-                <span className="overview-kpi-title">Updates</span>
-                <span className="overview-kpi-value">{data.kpis.updates_this_week}</span>
-              </SgdsCard>
-            </Link>
-            <Link to="/review" className="overview-kpi">
-              <SgdsCard>
-                <span className="overview-kpi-title">To review</span>
-                <span className="overview-kpi-value">{data.kpis.to_review}</span>
-                <span className="overview-kpi-meta">
-                  ~{data.kpis.review_minutes_left} min
-                </span>
-              </SgdsCard>
-            </Link>
-            <Link to="/library?label=shortlist" className="overview-kpi">
-              <SgdsCard>
-                <span className="overview-kpi-title">Shortlisted</span>
-                <span className="overview-kpi-value">{data.kpis.shortlisted}</span>
-              </SgdsCard>
-            </Link>
-            <SgdsCard>
-              <span className="overview-kpi-title">Last scan</span>
-              <span className="overview-kpi-value">
-                {data.last_run === null
-                  ? "No scans yet"
-                  : data.last_run.status === "running"
-                    ? "Running"
-                    : formatDate(data.last_run.finished_at)}
-              </span>
-            </SgdsCard>
+          <div className="ts-cards overview-kpis">
+            <KpiCard
+              title="New this week"
+              value={data.kpis.new_this_week}
+              to="/library?sort=recent"
+            />
+            <KpiCard
+              title="Updates"
+              value={data.kpis.updates_this_week}
+              to="#updates"
+            />
+            <KpiCard
+              title="To review"
+              value={data.kpis.to_review}
+              meta={`~${data.kpis.review_minutes_left} min`}
+              to="/review"
+            />
+            <KpiCard
+              title="Shortlisted"
+              value={data.kpis.shortlisted}
+              to="/library?label=shortlist"
+            />
           </div>
 
-          <div className="overview-sections">
+          <div className="overview-grid">
             <section className="ts-section">
               <h2>Top picks this week</h2>
               {data.top_picks.length === 0 ? (
                 <p className="ts-muted">No new initiatives this week yet.</p>
               ) : (
-                <ol className="overview-picks">
-                  {data.top_picks.map((pick) => (
-                    <li key={pick.id}>
-                      <Link to={`/initiatives/${pick.id}`} className="overview-pick">
-                        <span>{pick.name}</span>
-                        {" · "}
-                        <span>{countryName(pick.country)}</span>
-                        {" · "}
-                        <PillarBadges codes={pick.pillars} />
-                        {" · "}
-                        <span>{nameFor(stages, pick.stage)}</span>
-                        {" · "}
-                        <span>
+                <table className="ts-table overview-picks">
+                  <caption className="visually-hidden">
+                    Top picks this week
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">Initiative</th>
+                      <th scope="col">Country</th>
+                      <th scope="col">Pillars</th>
+                      <th scope="col">Stage</th>
+                      <th scope="col" className="ts-num">
+                        Priority
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.top_picks.map((pick, index) => (
+                      <tr key={pick.id}>
+                        <td>{index + 1}</td>
+                        <td>
+                          <Link to={`/initiatives/${pick.id}`}>
+                            {pick.name}
+                          </Link>
+                        </td>
+                        <td>{countryName(pick.country)}</td>
+                        <td>
+                          <PillarBadges codes={pick.pillars} />
+                        </td>
+                        <td>{nameFor(stages, pick.stage)}</td>
+                        <td className="ts-num">
                           {pick.priority === null
-                            ? "Priority —"
-                            : `Priority ${pick.priority.toFixed(1)}`}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
+                            ? "—"
+                            : pick.priority.toFixed(1)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </section>
 
-            <section className="ts-section">
+            <section id="updates" className="ts-section">
               <h2>Updates on tracked items</h2>
               {data.updates.length === 0 ? (
-                <p className="ts-muted">No stage changes on tracked initiatives this week.</p>
+                <p className="ts-muted">
+                  No stage changes on tracked initiatives this week.
+                </p>
               ) : (
                 <ul className="overview-updates">
                   {data.updates.map((update) => (
@@ -168,12 +199,15 @@ export default function OverviewPage(): JSX.Element {
                 </ul>
               )}
             </section>
-
-            <section className="ts-section">
-              <h2>New by pillar (12 weeks)</h2>
-              <PillarTrend weeks={data.new_by_pillar} />
-            </section>
           </div>
+
+          <section className="ts-section overview-trend-section">
+            <h2>New by pillar (12 weeks)</h2>
+            <PillarTrend
+              weeks={data.new_by_pillar}
+              pillarNames={pillarNames}
+            />
+          </section>
         </>
       ) : null}
     </div>

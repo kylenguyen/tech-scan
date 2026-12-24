@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Overview } from "../api/types";
@@ -85,10 +85,11 @@ describe("Overview page", () => {
 
     const firstPick = screen.getByRole("link", { name: /AI case-note assistant/ });
     expect(firstPick).toHaveAttribute("href", "/initiatives/7");
-    expect(firstPick).toHaveTextContent("United Kingdom");
-    expect(firstPick).toHaveTextContent("B · Professionals");
-    expect(firstPick).toHaveTextContent("Pilot");
-    expect(firstPick).toHaveTextContent("Priority 4.3");
+    const row = within(firstPick.closest("tr") as HTMLElement);
+    expect(row.getByText("United Kingdom")).toBeInTheDocument();
+    expect(row.getByText("B · Professionals")).toBeInTheDocument();
+    expect(row.getByText("Pilot")).toBeInTheDocument();
+    expect(row.getByText("4.3")).toBeInTheDocument();
 
     const secondPick = screen.getByRole("link", { name: /Proactive childcare subsidy/ });
     expect(secondPick).toHaveAttribute("href", "/initiatives/8");
@@ -156,19 +157,82 @@ describe("Overview page", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders an accessible trend", async () => {
+  it("links the start review button", async () => {
+    mockSignedIn(overview());
+
+    const { unmount } = renderWithProviders(<OverviewPage />, { route: "/" });
+
+    const link = await screen.findByRole("link", {
+      name: "Start review · 34 items · ~5 min",
+    });
+    expect(link).toHaveAttribute("href", "/review");
+    unmount();
+
+    mockSignedIn(
+      overview({
+        kpis: {
+          new_this_week: 46,
+          updates_this_week: 9,
+          to_review: 0,
+          review_minutes_left: 0,
+          shortlisted: 7,
+        },
+      }),
+    );
+
+    renderWithProviders(<OverviewPage />, { route: "/" });
+    await screen.findByText("New this week");
+    expect(
+      screen.queryByRole("link", { name: /^Start review/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the last scan line", async () => {
+    mockSignedIn(overview());
+
+    renderWithProviders(<OverviewPage />, { route: "/" });
+
+    expect(
+      await screen.findByText(
+        "Last scan 21 Dec 2026 · 10 new documents · 2 new initiatives",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("updates card links to the updates section", async () => {
+    mockSignedIn(overview());
+
+    const { container } = renderWithProviders(<OverviewPage />, { route: "/" });
+
+    const link = await screen.findByRole("link", { name: /^Updates/ });
+    expect(link).toHaveAttribute("href", "#updates");
+    expect(link).toHaveTextContent("9");
+    expect(container.querySelector("#updates")).toBeInTheDocument();
+  });
+
+  it("renders a stacked trend chart", async () => {
     mockSignedIn(overview());
 
     renderWithProviders(<OverviewPage />, { route: "/" });
 
     const img = await screen.findByRole("img", {
-      name: "Pillar A new initiatives per week: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11",
+      name: /New initiatives per week by pillar/,
     });
     expect(img.tagName.toLowerCase()).toBe("svg");
-    const numbers = img.getAttribute("aria-label")?.split(": ")[1].split(", ") ?? [];
-    expect(numbers).toHaveLength(12);
-    const bars = img.querySelectorAll("rect");
-    expect(bars).toHaveLength(12);
-    expect(bars[0].getAttribute("fill")).toBe("var(--ts-pillar-a)");
+    const aRects = img.querySelectorAll('rect[data-pillar="A"]');
+    expect(aRects).toHaveLength(11);
+    expect(aRects[0].getAttribute("fill")).toBe("var(--ts-pillar-a)");
+    expect(img.querySelectorAll('rect[data-pillar="B"]')).toHaveLength(12);
+    expect(
+      screen.getByText("A · Families and society", {
+        selector: ".overview-legend li",
+      }),
+    ).toBeInTheDocument();
+
+    const table = screen.getByRole("table", {
+      name: "New initiatives per week by pillar",
+    });
+    expect(table).toHaveClass("visually-hidden");
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(12);
   });
 });
