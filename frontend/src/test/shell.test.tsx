@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../App";
@@ -62,11 +62,29 @@ describe("app shell and routing", () => {
 
     renderWithProviders(<AppRoutes />, { route: "/" });
 
-    expect(await screen.findByRole("link", { name: "Review (2)" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Overview" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Library" })).toBeInTheDocument();
+    expect(await screen.findAllByRole("link", { name: "Review (2)" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Overview" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Library" })).toHaveLength(2);
     expect(screen.getByText("kyle")).toBeInTheDocument();
     expect(screen.getByText("reviewer")).toBeInTheDocument();
+  });
+
+  it("bottom navigation marks the current page", async () => {
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/review/queue": json(fixtures.queue({ total: 3, done: 1 })),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives": json({ items: [], total: 0, page: 1, page_size: 25 }),
+    });
+
+    renderWithProviders(<AppRoutes />, { route: "/library" });
+
+    await screen.findAllByRole("link", { name: "Review (2)" });
+    const nav = within(screen.getByRole("navigation", { name: "Quick navigation" }));
+    expect(nav.getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");
+    const review = nav.getByRole("link", { name: "Review (2)" });
+    expect(review).toHaveAttribute("href", "/review");
+    expect(review).not.toHaveAttribute("aria-current");
   });
 
   it("signs out", async () => {
@@ -79,8 +97,8 @@ describe("app shell and routing", () => {
 
     renderWithProviders(<AppRoutes />, { route: "/" });
 
-    await screen.findByRole("link", { name: "Review (3)" });
-    await user.click(screen.getByText("Sign out"));
+    await screen.findAllByRole("link", { name: "Review (3)" });
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() =>
       expect(

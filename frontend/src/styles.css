@@ -341,14 +341,52 @@ textarea {
   padding-block: var(--sgds-gap-md);
 }
 
-.ts-button-primary {
-  background: var(--sgds-primary-surface-default);
-  color: var(--sgds-color-fixed-light);
-  border: none;
-  border-radius: var(--sgds-border-radius-md);
+.ts-main {
+  padding-bottom: calc(var(--sgds-gap-lg) + var(--ts-bottom-nav-height));
+}
+
+.ts-user-menu {
+  display: flex;
+  align-items: center;
+  gap: var(--sgds-gap-md);
+}
+
+.ts-user {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.ts-user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ts-user-role {
+  font-size: 0.75rem;
+  color: var(--sgds-color-subtle);
+}
+
+.ts-bottom-nav {
+  display: none;
+}
+
+.ts-bottom-nav a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding: 8px 16px;
-  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--sgds-color-subtle);
+  text-decoration: none;
+  border-top: 3px solid transparent;
+}
+
+.ts-bottom-nav a[aria-current="page"] {
+  color: var(--sgds-primary-color-default);
+  border-top-color: var(--sgds-primary-color-default);
+  font-weight: 600;
 }
 
 .ts-chip {
@@ -368,5 +406,15 @@ textarea {
 
   .ts-container {
     padding: var(--sgds-gap-md);
+  }
+
+  .ts-bottom-nav {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0 0;
+    height: var(--ts-bottom-nav-height);
+    background: var(--sgds-surface-raised);
+    border-top: 1px solid var(--sgds-border-color-muted);
+    z-index: 10;
   }
 }
