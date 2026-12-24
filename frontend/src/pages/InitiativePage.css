@@ -1,0 +1,112 @@
+.initiative-page {
+  padding-block-end: var(--sgds-gap-lg);
+}
+
+.initiative-meta {
+  margin: 0 0 var(--sgds-gap-sm);
+  color: var(--sgds-color-subtle);
+}
+
+.initiative-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-sm);
+  margin-block-end: var(--sgds-gap-sm);
+}
+
+.initiative-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-sm);
+  margin-block: var(--sgds-gap-sm);
+}
+
+.initiative-label-block {
+  margin-block: var(--sgds-gap-md);
+  padding: var(--sgds-gap-sm) var(--sgds-gap-md);
+  border-inline-start: 3px solid var(--sgds-primary-color-default);
+  background: var(--sgds-surface-default);
+}
+
+.initiative-label-block p {
+  margin-block: var(--sgds-gap-sm);
+}
+
+.initiative-machine-note {
+  color: var(--sgds-color-subtle);
+}
+
+.initiative-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sgds-gap-sm) var(--sgds-gap-md);
+  margin: 0;
+}
+
+.initiative-details dt {
+  font-weight: 600;
+}
+
+.initiative-details dd {
+  margin: 0;
+}
+
+.initiative-evidence-list,
+.initiative-timeline,
+.initiative-label-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.initiative-evidence-list {
+  display: grid;
+  gap: var(--sgds-gap-md);
+}
+
+.initiative-evidence-item {
+  padding: var(--sgds-gap-md);
+  border: 1px solid var(--sgds-border-color-muted);
+  border-radius: var(--sgds-border-radius-md);
+  background: var(--sgds-surface-default);
+}
+
+.initiative-evidence-title {
+  margin-block: 0 var(--sgds-gap-sm);
+}
+
+.initiative-evidence-source,
+.initiative-evidence-date {
+  margin-block: var(--sgds-gap-sm);
+  color: var(--sgds-color-subtle);
+}
+
+.initiative-quote {
+  margin: var(--sgds-gap-sm) 0;
+  padding: var(--sgds-gap-sm) var(--sgds-gap-md);
+  border-inline-start: 3px solid var(--sgds-border-color-default);
+  background: var(--sgds-bg-default);
+}
+
+.initiative-quote p {
+  margin-block: 0 var(--sgds-gap-sm);
+}
+
+.initiative-quote footer {
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+}
+
+.initiative-timeline li,
+.initiative-label-history li {
+  margin-block: var(--sgds-gap-sm);
+}
+
+.initiative-timeline-date,
+.initiative-label-reason {
+  color: var(--sgds-color-subtle);
+}
+
+.initiative-label-history p {
+  margin-block: var(--sgds-gap-sm);
+}
