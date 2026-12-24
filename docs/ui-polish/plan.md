@@ -93,6 +93,7 @@ Out of scope:
 | T5 | Rebuild the Overview page layout | T1 | 2 | worker |
 | T6 | Rebuild the Library filters, table and pagination | T1 | 2 | worker |
 | T7 | Rebuild the Initiative page with labelling | T1 | 2 | worker |
+| T8 | Fix the Review phone action bar and queue filter width | T3, T4 | 4 | opus |
 
 ## Tasks
 
@@ -395,7 +396,7 @@ Out of scope:
     - The x axis labels every second week (i = 0, 2, 4, …) with `<text>` at y 194, x at the centre of the week's group, `text-anchor="middle"`, `font-size="11"`, `fill="var(--sgds-color-subtle)"`, showing the day and short month (`toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Singapore" })`, e.g. `5 Oct`).
     - After the svg comes `<ul className="overview-legend">`, with one `<li>` per pillar A, B and C: a `<span className="overview-legend-swatch" style={{ background: "var(--ts-pillar-a)" }} />` and the text `{code} · {pillarNames[code] ?? code}`.
     - Then `<table className="visually-hidden">` with the caption `New initiatives per week by pillar`, headers `Week`, `A`, `B` and `C`, and one row per week (`formatDate(week_start)` and the three counts).
-  - `OverviewPage.css` replaces the current rules (`frontend/src/pages/OverviewPage.css:1-92`):
+  - `OverviewPage.css` replaces the current rules (`frontend/src/pages/OverviewPage.css`):
     - `.overview-status`: `margin: 0 0 var(--sgds-gap-md)`, subtle.
     - `.overview-kpis`: `grid-template-columns: repeat(4, minmax(0, 1fr))`; `repeat(2, …)` at `max-width: 1023px`; `1fr` at `max-width: 479px`.
     - `.overview-grid`: grid `minmax(0, 2fr) minmax(0, 1fr)`, gap lg; `1fr` at `max-width: 1023px`.
@@ -544,6 +545,26 @@ Out of scope:
   3. `cd frontend && npm run typecheck && npm run lint` → expect: exit 0
   4. `! grep -n "const QUOTE_FIELD_NAMES\|const CHECKLIST_ANSWERS\|function capitalise\|initiative-label-block" frontend/src/pages/InitiativePage.tsx` → expect: exit 0, no output
 - out_of_scope: `api/client.ts`, the label API, reason codes on this page.
+
+### T8: Fix the Review phone action bar and queue filter width
+- depends_on: [T3, T4]
+- executor: opus
+- files: `frontend/src/pages/review/ActionBar.css`, `frontend/src/pages/ReviewPage.css`
+- read_first: `docs/ui-polish/design.md#review-page`
+- context:
+  - Added after the E2E walk-through. At 390 × 844 the action bar is about 500 px tall and sticky above the bottom navigation, so it covers the item's meta line, scores and summary. At 1440 × 900 the queue's three filter buttons are wider than the 320 px queue panel and "Done" is cut off.
+  - Outcome: on phones the action bar sits in the page flow after the summary, so the item text stays readable; the key legend is hidden there, because phones have no keyboard. On every width, the three queue filter buttons fit inside the queue panel.
+  - CSS only. jsdom runs with `css: false`, so no unit test can see this; the check is the walk-through screenshots.
+- steps:
+  1. `ActionBar.css`: add `@media (max-width: 767px) { .review-actionbar { position: static; box-shadow: none; } .review-legend { display: none; } }`.
+  2. `ReviewPage.css`: `.review-filter` gets `flex-wrap: wrap`; add `.review-filter .ts-btn { flex: 1 1 auto; padding: 0 8px; font-size: 0.875rem; }`.
+- test_cases:
+  - none: CSS only; the existing suite must still pass.
+- verify:
+  1. `cd frontend && npm test` → expect: exit 0, `76 passed`
+  2. `cd frontend && npm run build` → expect: exit 0, `✓ built in`
+  3. `cd frontend && npm run lint` → expect: exit 0
+- out_of_scope: every `.tsx` file.
 
 ## End-to-end verification
 
