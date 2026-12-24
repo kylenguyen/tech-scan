@@ -2,6 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadSettings, type Settings } from "../src/config.ts";
+import { initDb, openDb, type Db } from "../src/db/index.ts";
 import type { FetchFn } from "../src/util.ts";
 
 export function tempDir(): string {
@@ -23,4 +24,11 @@ export function fakeFetch(handler: Handler): FetchFn & { requests: Request[] } {
     return handler(req);
   };
   return Object.assign(fn, { requests });
+}
+
+/** A fresh in-memory database with every table. */
+export function testDb(): Db {
+  const db = openDb(":memory:");
+  initDb(db);
+  return db;
 }
