@@ -1,9 +1,9 @@
 import { useEffect, useState, type JSX } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import { SgdsButton } from "@govtechsg/sgds-web-component/react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, type LibraryParams } from "../api/client";
 import type { InitiativeSummary, Meta } from "../api/types";
+import { Button, LabelBadge, PageHeader } from "../components/ui";
 import {
   countryName,
   ErrorState,
@@ -11,6 +11,7 @@ import {
   LoadingState,
   nameFor,
   PillarBadges,
+  pillarOptionLabel,
   useMeta,
 } from "../components/common";
 import "./LibraryPage.css";
@@ -30,20 +31,40 @@ function parsePage(value: string | null): number {
 
 function labelCell(item: InitiativeSummary, meta: Meta): JSX.Element {
   if (item.label !== null) {
-    return <>{nameFor(meta.labels, item.label)}</>;
+    return <LabelBadge code={item.label} name={nameFor(meta.labels, item.label)} />;
   }
   if (item.suggested_label !== null) {
     return (
-      <span className="ts-muted">
-        Suggested: {nameFor(meta.labels, item.suggested_label)}
-      </span>
+      <LabelBadge
+        code={item.suggested_label}
+        name={nameFor(meta.labels, item.suggested_label)}
+        suggested
+      />
     );
   }
   return <>—</>;
 }
 
+/** Page buttons to show: all pages when totalPages <= 7, else 1, last, and current ±1, with "gap" between runs. */
+export function pageItems(current: number, totalPages: number): (number | "gap")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  const pages = [1, totalPages, current - 1, current, current + 1]
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b)
+    .filter((page, index, all) => index === 0 || page !== all[index - 1]);
+  const items: (number | "gap")[] = [];
+  pages.forEach((page, index) => {
+    if (index > 0 && page - pages[index - 1] > 1) items.push("gap");
+    items.push(page);
+  });
+  return items;
+}
+
 export default function LibraryPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const metaQuery = useMeta();
 
   const q = searchParams.get("q") ?? "";
@@ -69,6 +90,13 @@ export default function LibraryPage(): JSX.Element {
   });
 
   const [search, setSearch] = useState(q);
+  const [filtersOpen, setFiltersOpen] = useState(
+    () =>
+      !(
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 767px)").matches
+      ),
+  );
 
   useEffect(() => {
     setSearch(q);
@@ -107,201 +135,312 @@ export default function LibraryPage(): JSX.Element {
 
   const meta = metaQuery.data;
   const result = initiativesQuery.data;
+  const activeCount = [q, pillar, country, stage, tech, label].filter(
+    (value) => value !== "",
+  ).length;
+  const activeFilters: { key: string; text: string }[] = [];
+  if (meta) {
+    if (q !== "") activeFilters.push({ key: "q", text: `Search: ${q}` });
+    if (pillar !== "") {
+      activeFilters.push({
+        key: "pillar",
+        text: `Pillar: ${pillarOptionLabel(pillar, nameFor(meta.pillars, pillar))}`,
+      });
+    }
+    if (country !== "") {
+      activeFilters.push({ key: "country", text: `Country: ${countryName(country)}` });
+    }
+    if (stage !== "") {
+      activeFilters.push({ key: "stage", text: `Stage: ${nameFor(meta.stages, stage)}` });
+    }
+    if (tech !== "") {
+      activeFilters.push({ key: "tech", text: `Technology: ${nameFor(meta.tech_types, tech)}` });
+    }
+    if (label !== "") {
+      activeFilters.push({
+        key: "label",
+        text: `Label: ${label === "unlabelled" ? "Unlabelled" : nameFor(meta.labels, label)}`,
+      });
+    }
+  }
+  const totalPages = result ? Math.max(1, Math.ceil(result.total / result.page_size)) : 1;
 
   return (
     <div className="library-page">
-      <h1 className="ts-page-title">Library</h1>
+      <PageHeader title="Library" />
       {metaQuery.isPending ? (
         <LoadingState />
       ) : metaQuery.error ? (
         <ErrorState error={metaQuery.error} />
       ) : meta ? (
         <>
-          <div className="library-filters">
-            <div className="ts-field">
-              <label htmlFor="library-search">Search</label>
-              <input
-                id="library-search"
-                className="ts-input"
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
-            <div className="ts-field">
-              <label htmlFor="library-pillar">Pillar</label>
-              <select
-                id="library-pillar"
-                className="ts-select"
-                value={pillar}
-                onChange={(event) => updateFilter("pillar", event.target.value)}
-              >
-                <option value="">All</option>
-                {meta.pillars.map((option) => (
-                  <option key={option.code} value={option.code}>
-                    {nameFor(meta.pillars, option.code)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="ts-field">
-              <label htmlFor="library-country">Country</label>
-              <select
-                id="library-country"
-                className="ts-select"
-                value={country}
-                onChange={(event) => updateFilter("country", event.target.value)}
-              >
-                <option value="">All</option>
-                {meta.countries.map((code) => (
-                  <option key={code} value={code}>
-                    {countryName(code)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="ts-field">
-              <label htmlFor="library-stage">Stage</label>
-              <select
-                id="library-stage"
-                className="ts-select"
-                value={stage}
-                onChange={(event) => updateFilter("stage", event.target.value)}
-              >
-                <option value="">All</option>
-                {meta.stages.map((option) => (
-                  <option key={option.code} value={option.code}>
-                    {nameFor(meta.stages, option.code)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="ts-field">
-              <label htmlFor="library-tech">Technology</label>
-              <select
-                id="library-tech"
-                className="ts-select"
-                value={tech}
-                onChange={(event) => updateFilter("tech", event.target.value)}
-              >
-                <option value="">All</option>
-                {meta.tech_types.map((option) => (
-                  <option key={option.code} value={option.code}>
-                    {nameFor(meta.tech_types, option.code)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="ts-field">
-              <label htmlFor="library-label">Label</label>
-              <select
-                id="library-label"
-                className="ts-select"
-                value={label}
-                onChange={(event) => updateFilter("label", event.target.value)}
-              >
-                <option value="">All</option>
-                <option value="unlabelled">Unlabelled</option>
-                {meta.labels.map((option) => (
-                  <option key={option.code} value={option.code}>
-                    {nameFor(meta.labels, option.code)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="ts-field">
-              <label htmlFor="library-sort">Sort by</label>
-              <select
-                id="library-sort"
-                className="ts-select"
-                value={sort}
-                onChange={(event) => updateFilter("sort", event.target.value)}
-              >
-                <option value="priority">Priority</option>
-                <option value="recent">Newest</option>
-                <option value="name">Name</option>
-              </select>
-            </div>
+          <div className="library-search ts-field">
+            <label htmlFor="library-search">Search</label>
+            <input
+              id="library-search"
+              type="search"
+              className="ts-input"
+              placeholder="Name, organisation or summary"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
           </div>
+
+          <details
+            className="library-filters-panel"
+            open={filtersOpen}
+            onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
+          >
+            <summary>Filters{activeCount > 0 ? ` (${activeCount})` : ""}</summary>
+            <div className="library-filters">
+              <div className="ts-field">
+                <label htmlFor="library-pillar">Pillar</label>
+                <select
+                  id="library-pillar"
+                  className="ts-select"
+                  value={pillar}
+                  onChange={(event) => updateFilter("pillar", event.target.value)}
+                >
+                  <option value="">All</option>
+                  {meta.pillars.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {pillarOptionLabel(option.code, option.name)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="ts-field">
+                <label htmlFor="library-country">Country</label>
+                <select
+                  id="library-country"
+                  className="ts-select"
+                  value={country}
+                  onChange={(event) => updateFilter("country", event.target.value)}
+                >
+                  <option value="">All</option>
+                  {meta.countries.map((code) => (
+                    <option key={code} value={code}>
+                      {countryName(code)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="ts-field">
+                <label htmlFor="library-stage">Stage</label>
+                <select
+                  id="library-stage"
+                  className="ts-select"
+                  value={stage}
+                  onChange={(event) => updateFilter("stage", event.target.value)}
+                >
+                  <option value="">All</option>
+                  {meta.stages.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {nameFor(meta.stages, option.code)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="ts-field">
+                <label htmlFor="library-tech">Technology</label>
+                <select
+                  id="library-tech"
+                  className="ts-select"
+                  value={tech}
+                  onChange={(event) => updateFilter("tech", event.target.value)}
+                >
+                  <option value="">All</option>
+                  {meta.tech_types.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {nameFor(meta.tech_types, option.code)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="ts-field">
+                <label htmlFor="library-label">Label</label>
+                <select
+                  id="library-label"
+                  className="ts-select"
+                  value={label}
+                  onChange={(event) => updateFilter("label", event.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="unlabelled">Unlabelled</option>
+                  {meta.labels.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {nameFor(meta.labels, option.code)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </details>
+
+          {activeCount > 0 ? (
+            <div className="library-active" aria-label="Active filters">
+              {activeFilters.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  className="ts-chip library-chip"
+                  aria-label={`Remove filter ${filter.text}`}
+                  onClick={() => updateFilter(filter.key, "")}
+                >
+                  {filter.text} ×
+                </button>
+              ))}
+              <Button variant="ghost" onClick={clearFilters}>
+                Clear all
+              </Button>
+            </div>
+          ) : null}
 
           {initiativesQuery.isPending ? (
             <LoadingState />
           ) : initiativesQuery.error ? (
             <ErrorState error={initiativesQuery.error} />
           ) : result ? (
-            result.items.length === 0 ? (
-              <div className="library-empty">
-                <p>No initiatives match these filters.</p>
-                <SgdsButton variant="outline" onClick={clearFilters}>
-                  Clear filters
-                </SgdsButton>
+            <>
+              <div className="library-resultbar">
+                <p className="library-count">
+                  {result.total} {result.total === 1 ? "initiative" : "initiatives"}
+                </p>
+                <div className="ts-field">
+                  <label htmlFor="library-sort">Sort by</label>
+                  <select
+                    id="library-sort"
+                    className="ts-select"
+                    value={sort}
+                    onChange={(event) => updateFilter("sort", event.target.value)}
+                  >
+                    <option value="priority">Priority</option>
+                    <option value="recent">Newest</option>
+                    <option value="name">Name</option>
+                  </select>
+                </div>
               </div>
-            ) : (
-              <>
-                <div className="library-table-wrap">
-                  <table className="ts-table">
-                    <caption className="visually-hidden">Initiatives</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Name</th>
-                        <th scope="col">Country</th>
-                        <th scope="col">Pillars</th>
-                        <th scope="col">Stage</th>
-                        <th scope="col">Priority</th>
-                        <th scope="col">Label</th>
-                        <th scope="col">First seen</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.items.map((item) => (
-                        <tr key={item.id}>
-                          <td>
-                            <Link to={`/initiatives/${item.id}`}>{item.name}</Link>
-                          </td>
-                          <td>{countryName(item.country)}</td>
-                          <td>
-                            <PillarBadges codes={item.pillars} />
-                          </td>
-                          <td>{nameFor(meta.stages, item.stage)}</td>
-                          <td>
-                            {item.priority === null ? "—" : item.priority.toFixed(1)}
-                          </td>
-                          <td>{labelCell(item, meta)}</td>
-                          <td>{formatDate(item.first_seen_at)}</td>
+
+              {result.items.length === 0 ? (
+                <div className="library-empty">
+                  <p>No initiatives match these filters.</p>
+                  <Button onClick={clearFilters}>Clear filters</Button>
+                </div>
+              ) : (
+                <>
+                  <div className="library-table-wrap">
+                    <table className="ts-table">
+                      <caption className="visually-hidden">Initiatives</caption>
+                      <thead>
+                        <tr>
+                          <th
+                            scope="col"
+                            aria-sort={sort === "name" ? "ascending" : undefined}
+                          >
+                            <button
+                              type="button"
+                              className="library-sort-button"
+                              onClick={() => updateFilter("sort", "name")}
+                            >
+                              Name
+                            </button>
+                          </th>
+                          <th scope="col">Country</th>
+                          <th scope="col">Pillars</th>
+                          <th scope="col">Stage</th>
+                          <th
+                            scope="col"
+                            className="ts-num"
+                            aria-sort={sort === "priority" ? "descending" : undefined}
+                          >
+                            <button
+                              type="button"
+                              className="library-sort-button"
+                              onClick={() => updateFilter("sort", "priority")}
+                            >
+                              Priority
+                            </button>
+                          </th>
+                          <th scope="col">Label</th>
+                          <th
+                            scope="col"
+                            aria-sort={sort === "recent" ? "descending" : undefined}
+                          >
+                            <button
+                              type="button"
+                              className="library-sort-button"
+                              onClick={() => updateFilter("sort", "recent")}
+                            >
+                              First seen
+                            </button>
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="library-pagination">
-                  <p className="library-summary">
-                    Showing {(result.page - 1) * result.page_size + 1}–
-                    {Math.min(result.page * result.page_size, result.total)} of{" "}
-                    {result.total}
-                  </p>
-                  <div className="library-pagination-controls">
-                    <SgdsButton
-                      variant="outline"
-                      disabled={result.page <= 1}
-                      aria-disabled={result.page <= 1 ? "true" : "false"}
-                      onClick={() => goToPage(result.page - 1)}
-                    >
-                      Previous
-                    </SgdsButton>
-                    <SgdsButton
-                      variant="outline"
-                      disabled={result.page * result.page_size >= result.total}
-                      aria-disabled={
-                        result.page * result.page_size >= result.total ? "true" : "false"
-                      }
-                      onClick={() => goToPage(result.page + 1)}
-                    >
-                      Next
-                    </SgdsButton>
+                      </thead>
+                      <tbody>
+                        {result.items.map((item) => (
+                          <tr
+                            key={item.id}
+                            className="library-row"
+                            onClick={() => navigate(`/initiatives/${item.id}`)}
+                          >
+                            <td>
+                              <Link to={`/initiatives/${item.id}`}>{item.name}</Link>
+                            </td>
+                            <td>{countryName(item.country)}</td>
+                            <td>
+                              <PillarBadges codes={item.pillars} />
+                            </td>
+                            <td>{nameFor(meta.stages, item.stage)}</td>
+                            <td className="ts-num">
+                              {item.priority === null ? "—" : item.priority.toFixed(1)}
+                            </td>
+                            <td>{labelCell(item, meta)}</td>
+                            <td className="ts-nowrap">{formatDate(item.first_seen_at)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
-              </>
-            )
+                  <nav className="library-pagination" aria-label="Pages">
+                    <p className="library-summary">
+                      Showing {(result.page - 1) * result.page_size + 1}–
+                      {Math.min(result.page * result.page_size, result.total)} of{" "}
+                      {result.total}
+                    </p>
+                    <div className="library-pagination-controls">
+                      <Button
+                        disabled={result.page <= 1}
+                        onClick={() => goToPage(result.page - 1)}
+                      >
+                        Previous
+                      </Button>
+                      {pageItems(result.page, totalPages).map((entry, index) =>
+                        entry === "gap" ? (
+                          <span key={`gap-${index}`} className="library-gap">
+                            …
+                          </span>
+                        ) : (
+                          <Button
+                            key={entry}
+                            variant={entry === result.page ? "primary" : "outline"}
+                            aria-current={entry === result.page ? "page" : undefined}
+                            onClick={() => goToPage(entry)}
+                          >
+                            {entry}
+                          </Button>
+                        ),
+                      )}
+                      <Button
+                        disabled={result.page >= totalPages}
+                        onClick={() => goToPage(result.page + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </nav>
+                </>
+              )}
+            </>
           ) : null}
         </>
       ) : null}

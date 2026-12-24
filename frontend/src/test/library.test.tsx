@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import LibraryPage from "../pages/LibraryPage";
+import LibraryPage, { pageItems } from "../pages/LibraryPage";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
 
 function pageBody(
@@ -51,7 +52,7 @@ describe("library page", () => {
     const firstRow = firstLink.closest("tr");
     expect(firstRow).not.toBeNull();
     expect(within(firstRow as HTMLElement).getByText("United Kingdom")).toBeInTheDocument();
-    expect(within(firstRow as HTMLElement).getByText("4.3")).toBeInTheDocument();
+    expect(within(firstRow as HTMLElement).getByText("4.3")).toHaveClass("ts-num");
     expect(within(firstRow as HTMLElement).getByText("Suggested: Shortlist")).toBeInTheDocument();
 
     const secondRow = secondLink.closest("tr");
@@ -151,15 +152,113 @@ describe("library page", () => {
     renderWithProviders(<LibraryPage />, { route: "/library", path: "/library" });
 
     expect(await screen.findByText("Showing 1–25 of 60")).toBeInTheDocument();
-    const previous = screen.getByText("Previous").closest("sgds-button");
-    expect(previous).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "1" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3" })).toBeInTheDocument();
 
-    await user.click(screen.getByText("Next"));
+    await user.click(screen.getByRole("button", { name: "Next" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.url.includes("page=2"))).toBe(true);
     });
     expect(await screen.findByText("Showing 26–50 of 60")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "3" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes("page=3"))).toBe(true);
+    });
+  });
+
+  it("shows active filters as removable chips", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives": json(pageBody([fixtures.summary()])),
+    });
+
+    renderWithProviders(<LibraryPage />, {
+      route: "/library?pillar=B&stage=pilot",
+      path: "/library",
+    });
+
+    const pillarChip = await screen.findByRole("button", {
+      name: "Remove filter Pillar: B · Social service professionals",
+    });
+    expect(
+      screen.getByRole("button", { name: "Remove filter Stage: Pilot" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear all" })).toBeInTheDocument();
+
+    await user.click(pillarChip);
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.startsWith("/api/initiatives") &&
+            call.url.includes("stage=pilot") &&
+            !call.url.includes("pillar="),
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("sorts from the column headers", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives": json(pageBody([fixtures.summary()])),
+    });
+
+    renderWithProviders(<LibraryPage />, { route: "/library", path: "/library" });
+
+    const priorityButton = await screen.findByRole("button", { name: "Priority" });
+    expect(priorityButton.closest("th")).toHaveAttribute("aria-sort", "descending");
+
+    await user.click(screen.getByRole("button", { name: "Name" }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.url.includes("sort=name"))).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Name" }).closest("th")).toHaveAttribute(
+        "aria-sort",
+        "ascending",
+      );
+    });
+  });
+
+  it("clicking a row opens the initiative", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives": json(pageBody([fixtures.summary()])),
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/library" element={<LibraryPage />} />
+        <Route path="/initiatives/:id" element={<p>Initiative page</p>} />
+      </Routes>,
+      { route: "/library" },
+    );
+
+    await user.click(await screen.findByRole("cell", { name: "United Kingdom" }));
+
+    expect(await screen.findByText("Initiative page")).toBeInTheDocument();
+  });
+
+  it("pageItems windows long page lists", () => {
+    expect(pageItems(1, 3)).toEqual([1, 2, 3]);
+    expect(pageItems(5, 10)).toEqual([1, "gap", 4, 5, 6, "gap", 10]);
+    expect(pageItems(1, 10)).toEqual([1, 2, "gap", 10]);
+    expect(pageItems(10, 10)).toEqual([1, "gap", 9, 10]);
+    expect(pageItems(3, 10)).toEqual([1, 2, 3, 4, "gap", 10]);
   });
 
   it("empty state clears filters", async () => {
