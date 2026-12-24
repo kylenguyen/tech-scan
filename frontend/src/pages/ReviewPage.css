@@ -1,0 +1,188 @@
+.review-page {
+  padding-block-end: var(--sgds-gap-lg);
+}
+
+.review-view-only {
+  color: var(--sgds-color-subtle);
+}
+
+.review-split {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: var(--sgds-gap-lg);
+  align-items: start;
+}
+
+.review-queue {
+  padding: var(--sgds-gap-md);
+  border: 1px solid var(--sgds-border-color-muted);
+  border-radius: var(--sgds-border-radius-md);
+  background: var(--sgds-surface-default);
+}
+
+.review-queue-title {
+  margin-block: 0 var(--sgds-gap-sm);
+  font-family: var(--sgds-font-family-heading);
+}
+
+.review-minutes {
+  margin-block: var(--sgds-gap-sm);
+  color: var(--sgds-color-subtle);
+}
+
+.review-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--sgds-gap-md) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sgds-gap-sm);
+}
+
+.review-list-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sgds-gap-sm);
+  padding: var(--sgds-gap-sm);
+  border: 1px solid var(--sgds-border-color-muted);
+  border-radius: var(--sgds-border-radius-sm);
+  background: var(--sgds-bg-default);
+  color: var(--sgds-color-default);
+  font-family: var(--sgds-font-family-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.review-list-item[aria-current="true"] {
+  border-color: var(--sgds-primary-color-default);
+  background: var(--sgds-surface-default);
+}
+
+.review-list-position {
+  color: var(--sgds-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-list-name {
+  flex: 1;
+}
+
+.review-list-pillars {
+  color: var(--sgds-color-subtle);
+  font-family: var(--sgds-font-family-mono);
+}
+
+.review-list-done {
+  display: inline-flex;
+  align-items: center;
+}
+
+.review-panel {
+  min-width: 0;
+  padding: var(--sgds-gap-md);
+  border: 1px solid var(--sgds-border-color-muted);
+  border-radius: var(--sgds-border-radius-md);
+  background: var(--sgds-surface-default);
+}
+
+.review-detail-name {
+  margin-block: 0 var(--sgds-gap-sm);
+  font-family: var(--sgds-font-family-heading);
+}
+
+.review-meta-line,
+.review-suggested,
+.review-timeline {
+  color: var(--sgds-color-subtle);
+}
+
+.review-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sgds-gap-sm);
+  margin-block: var(--sgds-gap-sm);
+}
+
+.review-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--sgds-border-color-muted);
+  border-radius: var(--sgds-border-radius-sm);
+}
+
+.review-risk {
+  color: var(--sgds-danger-color-default);
+}
+
+.review-evidence h3 {
+  font-family: var(--sgds-font-family-heading);
+}
+
+.review-quote {
+  margin-block: var(--sgds-gap-md);
+}
+
+.review-quote blockquote {
+  margin: var(--sgds-gap-sm) 0;
+  padding-inline-start: var(--sgds-gap-md);
+  border-inline-start: 2px solid var(--sgds-border-color-default);
+}
+
+.review-quote a {
+  color: var(--sgds-primary-color-default);
+}
+
+.review-actions {
+  margin-block-start: var(--sgds-gap-lg);
+  padding-block-start: var(--sgds-gap-md);
+  border-block-start: 1px solid var(--sgds-border-color-muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sgds-gap-sm);
+}
+
+.review-note {
+  width: 100%;
+  min-height: 88px;
+  box-sizing: border-box;
+  font-family: var(--sgds-font-family-body);
+}
+
+.review-reason {
+  padding: var(--sgds-gap-sm);
+  border: 1px solid var(--sgds-border-color-muted);
+  border-radius: var(--sgds-border-radius-sm);
+}
+
+.review-reason p {
+  margin-block: 0 var(--sgds-gap-sm);
+}
+
+.review-reason-buttons,
+.review-label-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-sm);
+}
+
+.review-reason-button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--sgds-border-color-default);
+  border-radius: var(--sgds-border-radius-sm);
+  background: var(--sgds-bg-default);
+  color: var(--sgds-color-default);
+  font-family: var(--sgds-font-family-body);
+  cursor: pointer;
+}
+
+.review-reason-hint {
+  color: var(--sgds-color-subtle);
+}
+
+.review-empty,
+.review-all-done {
+  margin-block: var(--sgds-gap-md);
+}
