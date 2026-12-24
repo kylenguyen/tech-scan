@@ -499,16 +499,16 @@ In order of when they become useful with ~150 labels a month:
 
 | Concern | Suggested | Notes |
 |---|---|---|
-| Language | Python (pipeline, API), TypeScript (dashboard) | |
-| Orchestration | Prefect or Dagster (cron to start) | |
+| Language | TypeScript on Node.js (pipeline, API and dashboard) | one language and toolchain across the repo |
+| Orchestration | a scheduler inside the server process to start; a workflow engine if runs grow | |
 | Storage | PostgreSQL + pgvector; object storage for snapshots | one database for records, embeddings, labels, versions |
-| Fetching | httpx, feedparser, trafilatura; Playwright when needed | |
+| Fetching | Node fetch, rss-parser, Mozilla Readability; Playwright when needed | |
 | PDFs | Docling or similar | |
 | Search | GDELT, Google News RSS, OpenAlex, Semantic Scholar | free only |
 | LLM | DeepSeek Flash via one adapter module | JSON mode; model and prompt version stored per record |
 | Embeddings | multilingual open model run locally (e.g. BGE-M3) | |
 | Clustering | HDBSCAN on embeddings | |
-| Dashboard API | FastAPI | typed endpoints shared with the frontend |
+| Dashboard API | Fastify with zod validation | typed endpoints in the same language as the frontend |
 | Dashboard UI | React with SGDS components; TanStack Table; a charting library such as ECharts styled with SGDS tokens | responsive, light/dark, accessible |
 | Auth | local accounts (hashed passwords, session cookies) | roles from §6.1 |
 | Hosting | the user's own machine; PostgreSQL, pipeline and dashboard run locally (e.g. Docker Compose) | phone access over the same network or a private VPN |

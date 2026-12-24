@@ -1,135 +1,306 @@
 # Backend library calls
 
-Versions resolved on 2026-12-24 (Python 3.12): fastapi 0.168.4, starlette 1.11.2, uvicorn 0.58.0,
-sqlalchemy 2.1.10, pydantic 2.14.4, pydantic-settings 2.16.4, httpx 0.29.0, feedparser 6.0.14,
-trafilatura 2.4.0, pypdf 7.4.2, openai 3.76.1, fastembed 0.10.0, numpy 2.5.5, rapidfuzz 4.0.1,
-argon2-cffi 25.1.0, typer 0.29.5, pyyaml 6.0.5, pytest 9.2.0, ruff 0.17.8, pyright 1.1.414.
+Versions resolved on 2026-12-24 with Node 26.14 and npm 11.21: drizzle-orm 0.45.4, drizzle-kit 0.31.11,
+better-sqlite3 13.2.0, fastify 5.12.10, @fastify/cookie 11.1.6, @fastify/static 11.0.0, zod 4.6.7,
+openai 7.82.1, @huggingface/transformers 4.3.2, fuzzball 2.2.6, yaml 2.9.1, commander 15.1.0,
+robots-parser 3.1.2, rss-parser 3.13.0, @mozilla/readability 0.6.0, linkedom 0.18.15, unpdf 3.1.0,
+typescript 7.1.2, vitest 5.1.2, oxlint 1.99.0, @types/node 26.6.12, @types/better-sqlite3 9.6.0.
 
-Each call below was run against these versions.
+Each call below was run against these versions with `node file.ts` (Node strips the types itself).
+
+## Node and TypeScript
+
+- Node 26 runs `.ts` files directly. Only erasable syntax works: no `enum`, no `namespace`, no constructor
+  parameter properties (`constructor(public x: number)`). `tsconfig.json` sets `erasableSyntaxOnly`, so `tsc`
+  reports them.
+- Relative imports name the `.ts` file: `import { openDb } from "./db/index.ts"`. Type-only imports use
+  `import type` (`verbatimModuleSyntax`).
+- `Temporal` is a global (types come from `"lib": ["ESNext"]`):
+  ```ts
+  const local = Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO("Asia/Singapore").toPlainDate();
+  local.dayOfWeek;                                  // 1 = Monday … 7 = Sunday
+  local.subtract({ days: local.dayOfWeek - 1 }).toString();   // "2026-12-21"
+  new Date(Temporal.PlainDate.from("2026-12-21").toZonedDateTime({ timeZone: "Asia/Singapore" }).epochMilliseconds);
+  //   2026-12-20T16:00:00.000Z
+  ```
+- `import.meta.main` is `true` only in the file Node was started with.
+- `crypto.argon2Sync("argon2id", { message, nonce, memory, passes, parallelism, tagLength })` returns a
+  `Buffer` (36 ms with memory 19456 KiB, 2 passes).
+
+## drizzle-orm with better-sqlite3
+
+better-sqlite3 13 ships prebuilt binaries in its package, so it works although npm 11 skips install scripts.
+Every query is synchronous.
+
+```ts
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, lte, ne, or, sql } from "drizzle-orm";
+
+const client = new Database(path);            // ":memory:" for tests
+client.pragma("journal_mode = WAL");
+client.pragma("journal_mode", { simple: true });   // "wal"
+const db = drizzle({ client, schema });       // schema = import * as schema from "./schema.ts"
+migrate(db, { migrationsFolder });            // applies src/db/migrations; safe to call again
+
+const row = db.insert(initiatives).values({ name: "X" }).returning().get();     // full row, defaults filled
+db.insert(documents).values([{ url: "a" }, { url: "b" }]).run();
+db.select().from(initiatives).where(eq(initiatives.id, 1)).get();               // row | undefined
+db.select({ id: initiatives.id }).from(initiatives).where(like(initiatives.pillars, '%"B"%')).all();
+db.select().from(initiatives).orderBy(sql`${initiatives.priority} is null`, desc(initiatives.priority), desc(initiatives.id)).limit(25).offset(0).all();
+db.select({ n: count() }).from(initiatives).get()!.n;                         // number
+db.select({ id: extractions.initiative_id, n: count() }).from(extractions).where(inArray(extractions.initiative_id, ids)).groupBy(extractions.initiative_id).all();
+db.update(initiatives).set({ priority: 4 }).where(eq(initiatives.id, 1)).run();
+db.delete(queueItems).where(and(eq(queueItems.week_start, ws), eq(queueItems.status, "pending"))).run();
+db.transaction((tx) => { tx.insert(labels).values({ ... }).run(); tx.update(initiatives).set({ ... }).where(...).run(); });
+db.all<{ name: string }>(sql`select name from sqlite_master where type = 'table'`);
+```
+
+- A unique-constraint violation throws an error whose `code` is `"SQLITE_CONSTRAINT_UNIQUE"`.
+- JSON columns (`text({ mode: "json" })`) store JSON text, so `like(column, '%"B"%')` finds a code in a list.
+- `timestamp_ms` columns read and write `Date` objects.
+- Don't use `db.$count(...)`: it returns a builder that must be awaited. Use `select({ n: count() })`.
+- `lower` has no helper: `sql<string>\`lower(${initiatives.name})\``.
+
+Migrations: `npx drizzle-kit generate --name init` reads `drizzle.config.ts` and writes
+`src/db/migrations/0000_init.sql` plus `src/db/migrations/meta/`. Commit all of them.
+
+## Fastify
+
+```ts
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+import cookie from "@fastify/cookie";
+import fastifyStatic from "@fastify/static";
+
+const app = Fastify({ logger: false });
+await app.register(cookie);
+app.setErrorHandler((err, req, reply) => { ... reply.code(status).send({ detail: message }); });
+app.post("/api/auth/login", async (req, reply) => { req.body; return { id: 1 }; });       // returned object → 200 JSON
+app.get("/api/initiatives/:id", async (req) => Number((req.params as { id: string }).id));
+app.delete("/api/x", async (_req, reply) => reply.code(204).send());
+reply.setCookie("ts_session", token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 2592000, secure: false });
+//   Set-Cookie: ts_session=tok; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax
+reply.clearCookie("ts_session", { path: "/" });
+req.cookies.ts_session;                                   // string | undefined
+
+await app.register(fastifyStatic, { root: staticDir, wildcard: false });   // serves files under root
+app.setNotFoundHandler((req, reply) => reply.sendFile("index.html"));      // sendFile exists only after fastifyStatic
+```
+
+- With `wildcard: false`, `/assets/app.js` is served from disk and `/..%2f..%2fetc%2fpasswd` reaches the
+  not-found handler, never a file outside `root`.
+- A body that is not valid JSON never reaches the handler: Fastify raises an error with `statusCode` 400
+  (`Body is not valid JSON but content-type is set to 'application/json'`).
+- Tests use `app.inject` (no network):
+  ```ts
+  const res = await app.inject({ method: "POST", url: "/api/auth/login", payload: { username: "kyle", password: "pw" } });
+  res.statusCode; res.json(); res.body; res.headers["set-cookie"]; res.cookies;   // [{ name, value, ... }]
+  await app.inject({ method: "GET", url: "/api/auth/me", cookies: { ts_session: token } });
+  ```
+- `await app.listen({ host, port })` starts the server; `await app.close()` stops it.
+
+## zod 4
+
+```ts
+import { z } from "zod";
+z.coerce.number().int().min(1).default(8);   // "8" → 8
+z.stringbool().default(false);               // "true" | "false" | "1" | "0" | "yes" | "no" …
+z.preprocess((v) => ..., z.string().nullable());
+const r = Schema.safeParse(value); r.success; r.data; r.error.issues;   // [{ path, message }]
+Schema.parse(value);                          // throws ZodError
+```
+
+`z.enum(["a", "b"])` needs a non-empty tuple; `codes(LIST)` in `taxonomy.ts` gives one.
 
 ## DeepSeek through the openai SDK
 
-```python
-from openai import OpenAI, APIError
-client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com", timeout=120.0, max_retries=2)
-resp = client.chat.completions.create(
-    model="deepseek-flash",                       # lists as "DeepSeek-V4.1-Flash" in GET /models
-    messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-    temperature=0,
-    response_format={"type": "json_object"},
-    reasoning_effort="low",                       # accepted: low | high | max
-    max_tokens=8000,
-)
-content = resp.choices[0].message.content        # str, e.g. '{"ok": true}'; may be None
-resp.choices[0].finish_reason                    # "stop"; "length" when max_tokens was hit
-resp.usage.prompt_tokens, resp.usage.completion_tokens   # ints; completion includes reasoning tokens
-resp.model                                       # "deepseek-flash"
+```ts
+import OpenAI from "openai";
+const client = new OpenAI({ apiKey, baseURL: "https://api.deepseek.com", timeout: 120_000, maxRetries: 2, fetch: fetchFn });
+const resp = await client.chat.completions.create({
+  model: "deepseek-flash",                       // lists as "DeepSeek-V4.1-Flash" in GET /models
+  messages: [{ role: "system", content: system }, { role: "user", content: user }],
+  temperature: 0,
+  response_format: { type: "json_object" },
+  reasoning_effort: "low",                       // accepted: low | high | max
+  max_tokens: 8000,
+});
+resp.choices[0].message.content;   // string | null
+resp.choices[0].finish_reason;     // "stop"; "length" when max_tokens was hit
+resp.usage?.prompt_tokens; resp.usage?.completion_tokens; resp.model;
 ```
 
-JSON mode needs the word "JSON" in the prompt; all three prompts contain it. Treat `content` that is `None`,
-empty or not parseable by `json.loads` as an error. `openai.APIError` is the base class of every SDK error
-(timeouts, 4xx, 5xx).
+- `fetch` is optional; tests pass a function `(url, init) => Promise<Response>`. The request goes to
+  `https://api.deepseek.com/chat/completions` and `init.body` is the JSON request.
+- Every SDK error (4xx, 5xx, timeout, connection) is an `OpenAI.APIError`; a 400 with
+  `{"error": {"message": "bad"}}` has message `400 bad`.
+- JSON mode needs the word "JSON" in the prompt; all three prompts contain it.
 
-## httpx
+A chat-completion body for a fake `fetch`:
 
-```python
-client = httpx.Client(headers={"User-Agent": ua}, timeout=30.0, follow_redirects=True)
-resp = client.get(url, params=params, headers={"If-None-Match": etag, "If-Modified-Since": last_modified})
-resp.status_code, resp.content, str(resp.url), resp.headers.get("content-type", ""), resp.headers.get("etag")
-# tests: httpx.Client(transport=httpx.MockTransport(handler)) where handler(request: httpx.Request) -> httpx.Response
+```json
+{"id": "x", "object": "chat.completion", "created": 0, "model": "deepseek-flash",
+ "choices": [{"index": 0, "message": {"role": "assistant", "content": "{\"ok\": true}"}, "finish_reason": "stop"}],
+ "usage": {"prompt_tokens": 12, "completion_tokens": 5, "total_tokens": 17}}
 ```
 
-`httpx.HTTPError` is the base class of transport and timeout errors.
+## fetch (built into Node)
 
-## robots.txt
-
-```python
-from urllib.robotparser import RobotFileParser
-rp = RobotFileParser()
-rp.parse(robots_text.splitlines())
-rp.can_fetch(user_agent, url)   # bool
+```ts
+const res = await fetchFn(url, { headers: { "User-Agent": ua, "If-None-Match": etag }, redirect: "follow", signal: AbortSignal.timeout(30_000) });
+res.status; res.url; res.headers.get("content-type"); res.headers.get("etag");
+new Uint8Array(await res.arrayBuffer());
 ```
 
-## feedparser
+- A network failure rejects with `TypeError` ("fetch failed"); a timeout with a `DOMException` named
+  `TimeoutError`.
+- `Response.url` is `""` for a `Response` built in a test, so use `res.url || url`.
+- `new Response(body, { status: 304 })` throws unless `body` is `null` (304 is a null-body status).
+- A fake fetch for tests: `async (input, init) => handler(new Request(input, init))`, where the handler
+  reads `req.url`, `req.method`, `req.headers.get(...)` and returns a `Response`.
 
-```python
-f = feedparser.parse(content_bytes)
-for e in f.entries:
-    e.get("link"), e.get("title")
-    e.get("published_parsed") or e.get("updated_parsed")   # time.struct_time in UTC, or None
-# datetime(*st[:6]) gives a naive UTC datetime
+## robots-parser
+
+```ts
+import robotsParser from "robots-parser";
+const robots = robotsParser("https://ex.org/robots.txt", robotsText);
+robots.isAllowed("https://ex.org/private/a", userAgent);   // false; true when allowed; undefined for another host
 ```
 
-RSS 2.0 and Atom both work; `f.entries` is `[]` for anything that is not a feed.
+## rss-parser
 
-## trafilatura
-
-```python
-text = trafilatura.extract(html, url=url, include_comments=False, include_tables=True, favor_recall=True)  # str | None
-meta = trafilatura.extract_metadata(html_str, default_url=url)   # Document, or None
-meta.title   # str | None
-meta.date    # "YYYY-MM-DD" | None
+```ts
+import Parser from "rss-parser";
+const feed = await new Parser().parseString(xmlText);
+feed.items;   // [{ link, title, isoDate }] for RSS 2.0 and Atom; isoDate "2026-12-24T05:30:00.000Z" or undefined
 ```
 
-`extract_metadata` needs `str`; decode bytes with `html.decode("utf-8", errors="replace")`.
+- Atom `<link href>` arrives as `link`.
+- HTML input rejects with `Feed not recognized as RSS 1 or 2.`; plain text rejects with
+  `Non-whitespace before first tag. …`.
 
-## pypdf
+## Readability and linkedom
 
-```python
-reader = pypdf.PdfReader(io.BytesIO(data))
-"\n\n".join((page.extract_text() or "") for page in reader.pages[:200]).strip()
+```ts
+import { Readability } from "@mozilla/readability";
+import { parseHTML } from "linkedom";
+const { document } = parseHTML(htmlString);
+const article = new Readability(document as unknown as Document, { serializer: (el: Node) => el }).parse();
+article?.title;           // "Proactive benefits pilot"
+article?.publishedTime;   // "2026-11-02" from <meta property="article:published_time">, or null
+article?.content;         // with the serializer above: the main-content element (linkedom Element)
 ```
 
-A minimal one-page PDF for tests, verified to extract as `'Hello family support pilot'`:
+- `parse()` returns `null` for a page without main content (`<html><body></body></html>`).
+- `textContent` runs paragraphs together ("form.The"). To keep line breaks, append `"\n"` to every
+  `p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, br, div` element inside `article.content`, then read
+  its `textContent`, collapse whitespace within each line, and drop empty lines. Entities come out decoded
+  (`&amp;` → `&`). Navigation and footer text are left out.
+- Decode bytes with `new TextDecoder("utf-8").decode(bytes)` (invalid bytes become U+FFFD).
 
-```python
-def minimal_pdf(text: str) -> bytes:
-    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
-    objs = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    ]
-    out = b"%PDF-1.4\n"
-    offsets = []
-    for i, body in enumerate(objs, start=1):
-        offsets.append(len(out))
-        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
-    xref = len(out)
-    out += f"xref\n0 {len(objs)+1}\n0000000000 65535 f \n".encode()
-    for off in offsets:
-        out += f"{off:010d} 00000 n \n".encode()
-    out += f"trailer\n<< /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
-    return out
+## unpdf
+
+```ts
+import { extractText, getDocumentProxy } from "unpdf";
+const pdf = await getDocumentProxy(new Uint8Array(data));     // pass a copy: unpdf detaches the buffer it gets
+const { totalPages, text } = await extractText(pdf, { mergePages: false });   // text: string[] per page
 ```
 
-## fastembed
+An invalid PDF rejects (`InvalidPDFException: Invalid PDF structure.`). unpdf prints
+`Warning: Indexing all PDF objects` for broken files; ignore it.
 
-```python
-from fastembed import TextEmbedding
-model = TextEmbedding(model_name="sentence-transformers/paraphrase-multilingual-mpnet-base-v2", cache_dir=str(cache_dir))
-vectors = list(model.embed(texts))     # list of np.ndarray, one per text, 768 floats; not normalised
+A minimal one-page PDF for tests, verified to extract as `["Hello family support pilot"]`:
+
+```ts
+function minimalPdf(text: string): Uint8Array {
+  const stream = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objs.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(out);
+}
 ```
 
-The first use downloads about 1 GB into `cache_dir`. Tests never load it; they use `HashEmbedder`.
+## Transformers.js embeddings
 
-## rapidfuzz
-
-```python
-from rapidfuzz import fuzz
-fuzz.partial_ratio(short, long)   # float 0..100: best match of `short` against any substring of `long`
+```ts
+import { env, pipeline } from "@huggingface/transformers";
+env.cacheDir = cacheDir;
+const extractor = await pipeline("feature-extraction", "Xenova/paraphrase-multilingual-mpnet-base-v2", { dtype: "q8" });
+const out = await extractor(texts, { pooling: "mean", normalize: true });
+out.dims;      // [texts.length, 768]
+out.tolist();  // number[][], rows L2-normalised
 ```
 
-## argon2-cffi
+The first use downloads the quantised model (283 MB) into `cacheDir`; loading takes about 20 s. It is
+multilingual: "automatic payment of child benefit" and "自动发放育儿津贴" have cosine 0.78. Tests never load
+it; they use `HashEmbedder`.
 
-```python
-from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError, InvalidHashError, VerificationError
-ph = PasswordHasher()
-h = ph.hash(password)
-ph.verify(h, password)   # True, or raises VerifyMismatchError (wrong password) / InvalidHashError
+## fuzzball
+
+```ts
+import * as fuzz from "fuzzball";
+fuzz.partial_ratio(short, long, { full_process: false });   // 0..100: best match of short against any substring of long
+```
+
+One changed character in a 60-character quote scores 98. A 60-character quote against 28,000 characters
+takes about 5 ms.
+
+## yaml
+
+```ts
+import YAML from "yaml";
+YAML.parse(readFileSync(path, "utf8"));   // plain objects and arrays
+```
+
+## commander
+
+```ts
+import { Command, CommanderError, Option } from "commander";
+const program = new Command("techscan")
+  .exitOverride()                                   // throw CommanderError instead of calling process.exit
+  .configureOutput({ writeOut: (s) => io.out(s.trimEnd()), writeErr: (s) => io.err(s.trimEnd()) });
+program.command("create-user").argument("<username>")
+  .addOption(new Option("--role <role>").makeOptionMandatory()).option("--password <password>")
+  .action(async (username: string, opts: { role: string; password?: string }) => { ... });
+program.command("serve").option("--host <host>", "", "127.0.0.1").option("--port <port>", "", "8000").option("--no-scheduler");
+//   serve with no flags → opts { host: "127.0.0.1", port: "8000", scheduler: true }
+await program.parseAsync(argv, { from: "user" });    // argv without "node" and the script path
+```
+
+`--help` throws a `CommanderError` with `exitCode` 0; a missing mandatory option or no command throws one
+with `exitCode` 1, after writing the message through `writeErr`.
+
+A hidden password prompt, verified under a terminal (the typed text is not echoed):
+
+```ts
+import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
+async function promptHidden(question: string): Promise<string> {
+  process.stdout.write(question);
+  const muted = new Writable({ write: (_chunk, _enc, done) => done() });
+  const rl = createInterface({ input: process.stdin, output: muted, terminal: true });
+  try {
+    return await rl.question("");
+  } finally {
+    rl.close();
+    process.stdout.write("\n");
+  }
+}
 ```
 
 ## GDELT DOC 2.0 API
@@ -146,7 +317,7 @@ GET https://api.gdeltproject.org/api/v2/doc/doc
 - Too fast (more than one request per 5 s): HTTP 429, body text starting `Please limit requests to one every 5
   seconds`. The same text can also come with status 200.
 - A keyword under 3 characters: status 200, body text `Your search contained a keyword that was too short.`
-- Map language codes: `{"en": "english", "ja": "japanese", "ko": "korean", "zh": "chinese"}`.
+- Map language codes: `{ en: "english", ja: "japanese", ko: "korean", zh: "chinese" }`.
 
 ## OpenAlex works API
 
@@ -171,21 +342,3 @@ Response (trimmed, real):
 - `abstract_inverted_index` maps each word to its positions; it can be `null`.
 - Without an API key every request costs from a shared free budget of $0.10 a day per IP ($0.001 a request).
   Do not send an email address or `mailto` parameter.
-
-## FastAPI test client
-
-```python
-from fastapi.testclient import TestClient
-client = TestClient(app)                     # keeps cookies between requests
-r = client.post("/api/auth/login", json={...}); r.status_code; r.json(); r.cookies.get("ts_session")
-```
-
-## typer
-
-```python
-app = typer.Typer(no_args_is_help=True)
-@app.command("create-user")
-def create_user_cmd(username: str, role: str = typer.Option(..., "--role"), password: str | None = typer.Option(None, "--password")): ...
-typer.prompt("Password", hide_input=True, confirmation_prompt=True)
-# tests: from typer.testing import CliRunner; CliRunner().invoke(app, ["init-db"], env={...}); result.exit_code, result.output
-```

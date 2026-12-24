@@ -1,6 +1,6 @@
 # Prompts
 
-Each block below is the complete content of one file in `backend/src/techscan/prompts/`. Copy each one
+Each block below is the complete content of one file in `backend/src/prompts/`. Copy each one
 verbatim, with no surrounding code fence and a single trailing newline.
 
 ## extract_v1.md
@@ -130,7 +130,7 @@ Organisation: {implementing_org}
 What it does: {summary}
 ```
 
-`assess_v1`: `json.dumps(payload, ensure_ascii=False, indent=2)` where `payload` has the initiative's `name`,
+`assess_v1`: `JSON.stringify(payload, null, 2)` where `payload` has the initiative's `name`,
 `country`, `implementing_org`, `pillars`, `areas`, `professional_tasks`, `ecosystem_mechanisms`,
 `tech_types`, `target_population`, `problem_addressed`, `summary`, `stage`, `evidence_level`, `scale`,
 `funding`, `outcomes_claimed`, `risks`, and `quotes`: up to 10 `{"field": ..., "quote": ...}` objects from the

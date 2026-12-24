@@ -1,6 +1,6 @@
 # Seed data
 
-Two files, copied verbatim into `backend/src/techscan/seed/`. Every source URL returned a parseable feed with
+Two files, copied verbatim into `backend/src/seed/`. Every source URL returned a parseable feed with
 recent entries when checked on 2026-12-24 with the scanner's user agent. Sources that blocked the crawler or
 had no feed (OECD OPSI, Code for America, MSF, NCSS and others) are not listed; the user adds sources later.
 
