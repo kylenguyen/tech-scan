@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { SgdsButton } from "@govtechsg/sgds-web-component/react";
 import { api } from "../api/client";
 import { useAuth } from "../auth";
-import { ErrorState, LoadingState, useMeta } from "../components/common";
+import { ErrorState, LoadingState, nameFor, useMeta } from "../components/common";
+import { Button, Kbd } from "../components/ui";
+import { ActionBar } from "./review/ActionBar";
 import { ItemDetail } from "./review/ItemDetail";
-import { LabelBar } from "./review/LabelBar";
 import { QueueList } from "./review/QueueList";
+import { ShortcutHelp } from "./review/ShortcutHelp";
 import { useReviewKeys } from "./review/useReviewKeys";
 import "./ReviewPage.css";
 
@@ -18,11 +19,16 @@ export default function ReviewPage(): JSX.Element {
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [localStatus, setLocalStatus] = useState<Record<number, "pending" | "done">>({});
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [reasonLabel, setReasonLabel] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<number[]>([]);
   const [actionError, setActionError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<{ label: string } | null>(null);
   const busyRef = useRef(false);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
 
   const queue = queueQuery.data;
   const meta = metaQuery.data;
@@ -50,6 +56,7 @@ export default function ReviewPage(): JSX.Element {
 
   const selectedItem = items.find((item) => item.initiative.id === selectedId) ?? null;
   const selectedSummary = selectedItem?.initiative ?? null;
+  const note = selectedId === null ? "" : (notes[selectedId] ?? "");
 
   const detailQuery = useQuery({
     queryKey: ["initiative", selectedId],
@@ -61,29 +68,50 @@ export default function ReviewPage(): JSX.Element {
     detailQuery.data !== undefined
       ? detailQuery.data.suggested_label
       : (selectedSummary?.suggested_label ?? null);
+  const suggestedConfidence =
+    detailQuery.data !== undefined
+      ? detailQuery.data.suggested_confidence
+      : (selectedSummary?.suggested_confidence ?? null);
+  const suggestedReason =
+    detailQuery.data !== undefined
+      ? detailQuery.data.suggested_reason
+      : (selectedSummary?.suggested_reason ?? null);
+
+  useEffect(() => {
+    if (toast === null) return;
+    const timer = window.setTimeout(() => setToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   function selectItem(id: number): void {
     setSelectedId(id);
     setReasonLabel(null);
-    setNote("");
+    setNoteOpen(false);
     setActionError(null);
   }
 
   async function saveLabel(label: string, reasonCode: string | null): Promise<void> {
     if (!isReviewer || selectedSummary === null || busyRef.current) return;
     const id = selectedSummary.id;
+    const currentNote = notes[id] ?? "";
     busyRef.current = true;
+    setBusy(true);
     setActionError(null);
     try {
       await api.label(id, {
         label,
         reason_code: reasonCode,
-        note: note === "" ? null : note,
+        note: currentNote === "" ? null : currentNote,
       });
       setLocalStatus((previous) => ({ ...previous, [id]: "done" }));
       setUndoStack((previous) => [...previous, id]);
       setReasonLabel(null);
-      setNote("");
+      setNotes((previous) => {
+        const next = { ...previous };
+        delete next[id];
+        return next;
+      });
+      setToast({ label: nameFor(meta?.labels, label) });
       const currentItems = (queue?.items ?? []).map((item) => ({
         ...item,
         status:
@@ -104,6 +132,7 @@ export default function ReviewPage(): JSX.Element {
       setActionError(error);
     } finally {
       busyRef.current = false;
+      setBusy(false);
     }
   }
 
@@ -112,14 +141,15 @@ export default function ReviewPage(): JSX.Element {
     const id = undoStack[undoStack.length - 1];
     if (id === undefined) return;
     busyRef.current = true;
+    setBusy(true);
     setActionError(null);
     try {
       await api.undoLabel(id);
       setUndoStack((previous) => previous.slice(0, -1));
       setLocalStatus((previous) => ({ ...previous, [id]: "pending" }));
       setReasonLabel(null);
-      setNote("");
       setSelectedId(id);
+      setToast(null);
       void queryClient.invalidateQueries({ queryKey: ["queue"] });
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
       void queryClient.invalidateQueries({ queryKey: ["initiative", id] });
@@ -127,12 +157,13 @@ export default function ReviewPage(): JSX.Element {
       setActionError(error);
     } finally {
       busyRef.current = false;
+      setBusy(false);
     }
   }
 
   function chooseLabel(labelCode: string): void {
     if (!isReviewer || selectedSummary === null || busyRef.current) return;
-    if (labelCode === suggestedLabel) {
+    if (labelCode === suggestedLabel || suggestedLabel === null) {
       void saveLabel(labelCode, null);
     } else {
       setReasonLabel(labelCode);
@@ -142,6 +173,35 @@ export default function ReviewPage(): JSX.Element {
   function chooseReason(reasonCode: string | null): void {
     if (reasonLabel === null) return;
     void saveLabel(reasonLabel, reasonCode);
+  }
+
+  function cancelReason(): void {
+    setReasonLabel(null);
+  }
+
+  function acceptSuggested(): void {
+    if (suggestedLabel !== null) {
+      void saveLabel(suggestedLabel, null);
+    }
+  }
+
+  function changeNote(value: string): void {
+    if (selectedId === null) return;
+    setNotes((previous) => ({ ...previous, [selectedId]: value }));
+  }
+
+  function toggleNote(): void {
+    if (noteOpen && document.activeElement === noteRef.current) return;
+    setNoteOpen(true);
+    requestAnimationFrame(() => noteRef.current?.focus());
+  }
+
+  function toggleHelp(): void {
+    setHelpOpen((open) => !open);
+  }
+
+  function closeHelp(): void {
+    setHelpOpen(false);
   }
 
   function navigate(delta: number): void {
@@ -165,18 +225,19 @@ export default function ReviewPage(): JSX.Element {
     isReviewer,
     meta,
     reasonLabel,
+    helpOpen,
     onNavigate: navigate,
-    onAcceptSuggested: () => {
-      if (suggestedLabel !== null) {
-        void saveLabel(suggestedLabel, null);
-      }
-    },
+    onAcceptSuggested: acceptSuggested,
     onChooseLabel: chooseLabel,
     onChooseReason: chooseReason,
+    onCancelReason: cancelReason,
     onUndo: () => {
       void undo();
     },
     onOpenSource: openSource,
+    onToggleNote: toggleNote,
+    onToggleHelp: toggleHelp,
+    onCloseHelp: closeHelp,
   });
 
   if (queueQuery.isError) {
@@ -233,14 +294,14 @@ export default function ReviewPage(): JSX.Element {
               {isReviewer && undoStack.length > 0 ? (
                 <div className="review-actions">
                   {actionError ? <ErrorState error={actionError} /> : null}
-                  <SgdsButton
+                  <Button
                     variant="ghost"
                     onClick={() => {
                       void undo();
                     }}
                   >
                     Undo
-                  </SgdsButton>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -252,25 +313,46 @@ export default function ReviewPage(): JSX.Element {
             <>
               <ItemDetail detail={detailQuery.data} meta={meta} />
               {isReviewer ? (
-                <LabelBar
-                  meta={meta}
+                <ActionBar
+                  labels={meta?.labels ?? []}
+                  reasonCodes={meta?.reason_codes ?? []}
                   suggestedLabel={suggestedLabel}
+                  suggestedConfidence={suggestedConfidence}
+                  suggestedReason={suggestedReason}
+                  pendingLabel={reasonLabel}
                   note={note}
-                  onNoteChange={setNote}
-                  reasonForLabel={reasonLabel}
+                  noteOpen={noteOpen}
+                  busy={busy}
+                  error={actionError}
+                  noteRef={noteRef}
+                  onAccept={acceptSuggested}
                   onChooseLabel={chooseLabel}
                   onChooseReason={chooseReason}
-                  onUndo={() => {
-                    void undo();
-                  }}
-                  canUndo={undoStack.length > 0}
-                  error={actionError}
+                  onCancelReason={cancelReason}
+                  onNoteChange={changeNote}
+                  onToggleNote={toggleNote}
+                  onShowHelp={() => setHelpOpen(true)}
                 />
               ) : null}
             </>
           ) : null}
+          {toast !== null ? (
+            <div className="review-toast" role="status">
+              Saved as {toast.label} ·{" "}
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  void undo();
+                }}
+              >
+                Undo
+              </Button>{" "}
+              <Kbd>u</Kbd>
+            </div>
+          ) : null}
         </section>
       </div>
+      {helpOpen ? <ShortcutHelp onClose={closeHelp} /> : null}
     </div>
   );
 }

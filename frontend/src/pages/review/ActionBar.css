@@ -1,0 +1,104 @@
+.review-actionbar {
+  position: sticky;
+  bottom: var(--ts-bottom-nav-height);
+  z-index: 5;
+  display: grid;
+  gap: var(--sgds-gap-sm);
+  margin-top: var(--sgds-gap-lg);
+  padding: var(--sgds-gap-md);
+  background: var(--sgds-surface-raised);
+  border-top: 1px solid var(--sgds-border-color-muted);
+  box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06);
+}
+
+.review-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sgds-gap-sm);
+  padding: var(--sgds-gap-sm);
+  border-radius: var(--sgds-border-radius-md);
+  background: var(--sgds-primary-surface-translucent);
+}
+
+.review-suggestion-title {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sgds-color-subtle);
+}
+
+.review-suggestion-reason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.review-label-group,
+.review-reason-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-sm);
+}
+
+.review-reason-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.review-reason-picked {
+  margin: 0;
+  color: var(--sgds-color-subtle);
+}
+
+.review-note {
+  min-height: 72px;
+}
+
+.review-legend {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--sgds-color-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-xs);
+  align-items: center;
+}
+
+.review-legend-help {
+  border: none;
+  background: transparent;
+  color: var(--sgds-primary-color-default);
+  cursor: pointer;
+  font-size: inherit;
+  padding: 0;
+}
+
+.review-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--sgds-gap-sm);
+  margin-top: var(--sgds-gap-sm);
+  padding: var(--sgds-gap-xs) var(--sgds-gap-md);
+  border-radius: var(--sgds-border-radius-md);
+  background: var(--sgds-surface-raised);
+  border: 1px solid var(--sgds-success-color-default);
+}
+
+.review-help-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.4);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+}
+
+.review-help {
+  background: var(--sgds-surface-default);
+  border-radius: var(--sgds-border-radius-md);
+  padding: var(--sgds-gap-lg);
+  max-width: 520px;
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+}

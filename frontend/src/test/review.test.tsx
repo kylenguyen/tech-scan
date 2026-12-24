@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import ReviewPage from "../pages/ReviewPage";
@@ -78,7 +78,7 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "Proactive subsidy" }),
     ).toBeInTheDocument();
-    await screen.findByText("4 Shortlist");
+    await screen.findByRole("button", { name: /Accept Shortlist/ });
     await user.keyboard("{Enter}");
 
     await waitFor(() => {
@@ -90,6 +90,7 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "Care-tech fund" }),
     ).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved as Shortlist");
   });
 
   it("a matching number key saves at once", async () => {
@@ -110,7 +111,7 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    await screen.findByText("2 File");
+    await screen.findByRole("button", { name: /Accept File/ });
     await user.keyboard("2");
 
     await waitFor(() => {
@@ -137,10 +138,11 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    await screen.findByText("1 Not relevant");
+    await screen.findByRole("button", { name: "1 Not relevant" });
 
     await user.keyboard("1");
     expect(await screen.findByText("Why not Shortlist?")).toBeInTheDocument();
+    expect(screen.getByText("You picked Not relevant")).toBeInTheDocument();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
 
     await user.keyboard("5");
@@ -156,7 +158,7 @@ describe("Review page", () => {
     });
   });
 
-  it("Escape saves without a reason", async () => {
+  it("Escape goes back from the reason step", async () => {
     const user = userEvent.setup();
     const { calls } = mockApi({
       "GET /api/auth/me": json(fixtures.me),
@@ -171,11 +173,39 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    await screen.findByText("1 Not relevant");
+    await screen.findByRole("button", { name: "1 Not relevant" });
 
     await user.keyboard("1");
     expect(await screen.findByText("Why not Shortlist?")).toBeInTheDocument();
     await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByText("Why not Shortlist?")).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "1 Not relevant" })).toBeInTheDocument();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("Enter saves without a reason", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+      "POST /api/initiatives/7/label": json(fixtures.summary({ id: 7, label: "not_relevant" })),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    await screen.findByRole("button", { name: "1 Not relevant" });
+
+    await user.keyboard("1");
+    expect(await screen.findByText("Why not Shortlist?")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
@@ -204,7 +234,8 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    await screen.findByText("4 Shortlist");
+    await screen.findByRole("button", { name: /Accept Shortlist/ });
+    await user.click(screen.getByRole("button", { name: /Add note/ }));
     const note = screen.getByLabelText("Note (optional)");
     await user.type(note, "check PDPAj");
     await user.keyboard("{Backspace}");
@@ -212,7 +243,7 @@ describe("Review page", () => {
     expect(note).toHaveValue("check PDPA");
     expect(calls.some((call) => call.url === "/api/initiatives/8")).toBe(false);
 
-    await user.click(screen.getByText("4 Shortlist"));
+    await user.click(screen.getByRole("button", { name: /Accept Shortlist/ }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
     });
@@ -222,6 +253,61 @@ describe("Review page", () => {
       label: "shortlist",
       reason_code: null,
       note: "check PDPA",
+    });
+  });
+
+  it("the note is kept when moving between items", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Add note/ }));
+    const note = screen.getByLabelText("Note (optional)");
+    await user.type(note, "abc");
+    await user.keyboard("{Escape}");
+    expect(note).not.toHaveFocus();
+
+    await user.keyboard("j");
+    expect(
+      await screen.findByRole("heading", { name: "Proactive subsidy" }),
+    ).toBeInTheDocument();
+    await user.keyboard("k");
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Note (optional)")).toHaveValue("abc");
+  });
+
+  it("n opens the note box", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Note (optional)")).not.toBeInTheDocument();
+
+    await user.keyboard("n");
+    const note = screen.getByLabelText("Note (optional)");
+    expect(note).toHaveValue("");
+    await waitFor(() => {
+      expect(note).toHaveFocus();
     });
   });
 
@@ -239,7 +325,7 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    await screen.findByText("4 Shortlist");
+    await screen.findByRole("button", { name: /Accept Shortlist/ });
 
     await user.keyboard("j");
     expect(
@@ -275,7 +361,7 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    await screen.findByText("4 Shortlist");
+    await screen.findByRole("button", { name: /Accept Shortlist/ });
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
@@ -295,6 +381,92 @@ describe("Review page", () => {
     ).toBeInTheDocument();
   });
 
+  it("the toast undoes the save", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+      "POST /api/initiatives/7/label": json(fixtures.summary({ id: 7, label: "shortlist" })),
+      "DELETE /api/initiatives/7/label": json(fixtures.summary({ id: 7, label: null })),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    await screen.findByRole("button", { name: /Accept Shortlist/ });
+    await user.keyboard("{Enter}");
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Saved as Shortlist");
+    expect(
+      await screen.findByRole("heading", { name: "Proactive subsidy" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(status).getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "DELETE")).toBe(true);
+    });
+    const del = calls.find((call) => call.method === "DELETE");
+    expect(del?.url).toBe("/api/initiatives/7/label");
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+  });
+
+  it("? shows the shortcut list", async () => {
+    const user = userEvent.setup();
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    expect(
+      await screen.findByRole("heading", { name: "AI case-note assistant" }),
+    ).toBeInTheDocument();
+    await user.keyboard("?");
+    expect(
+      await screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).not.toBeInTheDocument();
+    });
+
+    await user.keyboard("?");
+    const reopened = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    await user.click(within(reopened).getByRole("button", { name: "Close" }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows the AI suggestion with its reason", async () => {
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queueOf(["pending", "pending", "pending"])),
+      ...detailRoutes(),
+    });
+
+    renderReview();
+
+    const reason = await screen.findByText("Strong fit for case management priorities.");
+    const card = reason.closest(".review-suggestion");
+    expect(card).not.toBeNull();
+    expect(card).toHaveTextContent("72%");
+  });
+
   it("viewers see a read-only view", async () => {
     const user = userEvent.setup();
     const { calls } = mockApi({
@@ -311,6 +483,7 @@ describe("Review page", () => {
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("4 Shortlist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Accept/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Note (optional)")).not.toBeInTheDocument();
 
     await user.keyboard("{Enter}");
