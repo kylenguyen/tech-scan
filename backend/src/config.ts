@@ -8,6 +8,8 @@ const SettingsSchema = z.object({
   deepseekApiKey: z.string().default(""),
   deepseekBaseUrl: z.string().default("https://api.deepseek.com"),
   deepseekModel: z.string().default("deepseek-flash"),
+  /** Optional free key from openalex.org; without one, searches are refused at busy times. */
+  openalexApiKey: z.string().default(""),
   llmConcurrency: z.coerce.number().int().min(1).default(8),
   embedModel: z.string().default("Xenova/paraphrase-multilingual-mpnet-base-v2"),
   embedDtype: z.enum(["q8", "fp32"]).default("q8"),

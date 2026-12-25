@@ -184,6 +184,28 @@ describe("fetch pending documents", () => {
     expect(stats.failed).toBe(1);
   });
 
+  it("survives a blank page and pages without a document", async () => {
+    const db = testDb();
+    const dir = tempDir();
+    const bodies = ["", "  \n ", "plain words", "<!-- only a comment -->"];
+    const ids = bodies.map((_, i) => insertDoc(db, `https://ex.org/blank-${i}`));
+    const good = insertDoc(db, "https://ex.org/good");
+    const fetcher = makeFetcher((req) => {
+      const match = /blank-(\d)$/.exec(req.url);
+      return new Response(match ? bodies[Number(match[1])] : SAMPLE_HTML, {
+        status: match ? 202 : 200,
+        headers: { "Content-Type": "text/html" },
+      });
+    });
+
+    await fetchPending(db, fetcher, dir, 10, NOW);
+
+    expect(getDoc(db, ids[0]).status).toBe("failed");
+    expect(getDoc(db, ids[0]).status_detail).toBe("No text extracted");
+    expect(ids.map((id) => getDoc(db, id).status)).not.toContain("new");
+    expect(getDoc(db, good).status).toBe("fetched");
+  });
+
   it("marks duplicates", async () => {
     const db = testDb();
     const dir = tempDir();

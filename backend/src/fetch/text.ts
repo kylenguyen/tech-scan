@@ -9,6 +9,8 @@ const BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr, br, div";
 
 export function htmlToText(html: Uint8Array | string): PageText {
   const source = typeof html === "string" ? html : new TextDecoder("utf-8").decode(html);
+  // linkedom has no document element for a blank page, and throws on document.title.
+  if (source.trim() === "") return { title: null, text: null, published_at: null };
   const { document } = parseHTML(source);
   const pageTitle = document.title || null;
   // linkedom's document is close enough for Readability; the DOM types are not in this project's lib.

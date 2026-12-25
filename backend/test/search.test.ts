@@ -2,7 +2,14 @@ import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Db } from "../src/db/index.ts";
 import { documents, queries } from "../src/db/schema.ts";
-import { discoverQueries, gdeltSearch, openalexSearch, reconstructAbstract } from "../src/discover/search.ts";
+import {
+  ENGINE_FAILURE_LIMIT,
+  discoverQueries,
+  gdeltSearch,
+  openalexSearch,
+  reconstructAbstract,
+  rotateDaily,
+} from "../src/discover/search.ts";
 import { FetchError, Fetcher } from "../src/fetch/http.ts";
 import { fakeFetch, testDb, type Handler } from "./helpers.ts";
 
@@ -250,6 +257,41 @@ describe("search discovery", () => {
     expect(new URL(gdeltRequests()[1].url).searchParams.get("timespan")).toBe("7d");
     const updatedAgain = db.select().from(queries).where(eq(queries.id, query.id)).get();
     expect(updatedAgain?.last_run_at).toEqual(later);
+  });
+
+  it("stops asking an engine that keeps refusing", async () => {
+    const db = testDb();
+    for (let i = 0; i < 7; i++) addQuery(db, { text: `query ${i}` });
+    const handler: Handler = (req) => {
+      const host = new URL(req.url).hostname;
+      if (host === "api.gdeltproject.org") return new Response("Too many requests", { status: 429 });
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    };
+    const { fetcher, fetch } = makeFetcher(handler);
+    const stats = await discoverQueries(db, fetcher, new Date("2026-12-24T00:00:00Z"));
+    const hosts = fetch.requests.map((req) => new URL(req.url).hostname);
+    expect(hosts.filter((host) => host === "api.gdeltproject.org")).toHaveLength(ENGINE_FAILURE_LIMIT * 3);
+    expect(hosts.filter((host) => host === "api.openalex.org")).toHaveLength(7);
+    expect(stats.queries_run).toBe(7);
+    expect(stats.errors).toHaveLength(ENGINE_FAILURE_LIMIT + 1);
+    expect(stats.errors.at(-1)).toBe("gdelt: skipped for the rest of this run after 4 failures in a row");
+  });
+
+  it("starts at a different query each day", () => {
+    const items = [0, 1, 2, 3, 4];
+    const day1 = rotateDaily(items, new Date("2026-12-24T01:00:00Z"));
+    const day2 = rotateDaily(items, new Date("2026-12-25T01:00:00Z"));
+    expect(day1[0]).not.toBe(day2[0]);
+    expect([...day1].sort()).toEqual(items);
+    expect(rotateDaily([], new Date())).toEqual([]);
+  });
+
+  it("sends the OpenAlex key only when there is one", async () => {
+    const { fetcher, fetch } = makeFetcher(() => new Response(OPENALEX_BODY, { status: 200 }));
+    await openalexSearch(fetcher, "x", "2026-09-25");
+    await openalexSearch(fetcher, "x", "2026-09-25", 25, "k1");
+    expect(new URL(fetch.requests[0].url).searchParams.has("api_key")).toBe(false);
+    expect(new URL(fetch.requests[1].url).searchParams.get("api_key")).toBe("k1");
   });
 
   it("continues after a query error", async () => {

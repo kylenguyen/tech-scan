@@ -4,6 +4,7 @@ import {
   Fetcher,
   GDELT_HOST,
   MAX_BYTES,
+  MAX_RETRY_WAIT_S,
   RobotsDisallowed,
 } from "../src/fetch/http.ts";
 import { fakeFetch, type Handler } from "./helpers.ts";
@@ -128,6 +129,32 @@ describe("polite HTTP fetcher", () => {
     expect(sleeps).toEqual([1.5]);
     await fetcher.get("https://other.org/a", { checkRobots: false });
     expect(sleeps).toEqual([1.5]);
+  });
+
+  it("retries when rate limited, waiting as long as the server asks", async () => {
+    const replies = [
+      new Response("slow down", { status: 429, headers: { "Retry-After": "40" } }),
+      new Response("busy", { status: 503 }),
+      new Response("ok", { status: 200 }),
+    ];
+    const { fetcher, fetch, sleeps } = makeFetcher(() => replies.shift()!, { clock: [100, 200, 300, 400] });
+    const result = await fetcher.get("https://ex.org/a", { checkRobots: false, retryWaitsS: [10, 30] });
+    expect(new TextDecoder().decode(result.content)).toBe("ok");
+    expect(fetch.requests).toHaveLength(3);
+    expect(sleeps).toEqual([41, 30]);
+  });
+
+  it("gives up after the last retry and caps the wait", async () => {
+    const { fetcher, fetch, sleeps } = makeFetcher(
+      () => new Response("slow down", { status: 429, headers: { "Retry-After": "86400" } }),
+      { clock: [100, 200, 300, 400] },
+    );
+    const error = await fetcher
+      .get("https://ex.org/a", { checkRobots: false, retryWaitsS: [10] })
+      .catch((err: unknown) => err);
+    expect((error as Error).message).toBe("HTTP 429 for https://ex.org/a");
+    expect(fetch.requests).toHaveLength(2);
+    expect(sleeps).toEqual([MAX_RETRY_WAIT_S]);
   });
 
   it("uses per-domain delays", async () => {

@@ -39,6 +39,15 @@ type Robots = ReturnType<typeof robotsParser>;
 
 export const GDELT_HOST = "api.gdeltproject.org";
 export const MAX_BYTES = 15_000_000;
+/** Longest wait between tries, whatever Retry-After asks for. */
+export const MAX_RETRY_WAIT_S = 90;
+
+/** Seconds to wait before trying again: Retry-After when the server gives it in seconds, else `fallback`. */
+function retryWait(res: Response, fallback: number): number {
+  const header = Number(res.headers.get("retry-after") ?? Number.NaN);
+  const wait = Number.isFinite(header) && header > 0 ? header + 1 : fallback;
+  return Math.min(wait, MAX_RETRY_WAIT_S);
+}
 
 export class Fetcher {
   private readonly userAgent: string;
@@ -68,6 +77,8 @@ export class Fetcher {
       etag?: string | null;
       lastModified?: string | null;
       checkRobots?: boolean;
+      /** Seconds to wait before each further try after HTTP 429 or 503; no retries when absent. */
+      retryWaitsS?: readonly number[];
     } = {},
   ): Promise<FetchResult> {
     const target = new URL(url);
@@ -87,19 +98,27 @@ export class Fetcher {
     if (opts.etag) headers["If-None-Match"] = opts.etag;
     if (opts.lastModified) headers["If-Modified-Since"] = opts.lastModified;
 
-    await this.waitForSlot(host);
+    const waits = [...(opts.retryWaitsS ?? [])];
     let res: Response;
-    try {
-      res = await this.fetchFn(target.href, {
-        headers,
-        redirect: "follow",
-        signal: AbortSignal.timeout(this.timeoutS * 1000),
-      });
-    } catch (err) {
-      const name = (err as { name?: string } | null)?.name ?? "Error";
-      throw new FetchError(`${name}: ${url}`);
+    for (;;) {
+      await this.waitForSlot(host);
+      try {
+        res = await this.fetchFn(target.href, {
+          headers,
+          redirect: "follow",
+          signal: AbortSignal.timeout(this.timeoutS * 1000),
+        });
+      } catch (err) {
+        this.lastRequest.set(host, this.clock());
+        const name = (err as { name?: string } | null)?.name ?? "Error";
+        throw new FetchError(`${name}: ${url}`);
+      }
+      this.lastRequest.set(host, this.clock());
+      if (res.status !== 429 && res.status !== 503) break;
+      const fallback = waits.shift();
+      if (fallback === undefined) break;
+      await this.sleep(retryWait(res, fallback));
     }
-    this.lastRequest.set(host, this.clock());
 
     const result: FetchResult = {
       url: res.url || target.href,

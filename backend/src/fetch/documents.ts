@@ -72,10 +72,26 @@ export async function fetchPending(
         const extracted = await pdfToText(result.content);
         text = extracted === "" ? null : extracted;
       } else {
-        const page = htmlToText(result.content);
-        if (title === null) title = page.title;
-        if (publishedAt === null) publishedAt = page.published_at;
-        text = page.text;
+        try {
+          const page = htmlToText(result.content);
+          if (title === null) title = page.title;
+          if (publishedAt === null) publishedAt = page.published_at;
+          text = page.text;
+        } catch (err) {
+          // One unreadable page must not stop the run: it would stay "new" and stop every later run too.
+          const message = err instanceof Error ? err.message : String(err);
+          db.update(documents)
+            .set({
+              status: "failed",
+              status_detail: `Could not read page: ${message}`.slice(0, 500),
+              snapshot_path: snapshotPath,
+              content_type: contentType,
+            })
+            .where(eq(documents.id, doc.id))
+            .run();
+          stats.failed += 1;
+          continue;
+        }
       }
 
       if (text === null) {

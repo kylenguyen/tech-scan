@@ -120,7 +120,7 @@ export async function runPipeline(
 
     if (!deps.skipDiscover) {
       const feeds = await discoverFeeds(db, fetcher, now, settings.maxItemsPerSource);
-      const queries = await discoverQueries(db, fetcher, now);
+      const queries = await discoverQueries(db, fetcher, now, 25, settings.openalexApiKey);
       stats.sources_polled = feeds.sources_polled;
       stats.queries_run = queries.queries_run;
       stats.new_documents = feeds.new_documents + queries.new_documents;
