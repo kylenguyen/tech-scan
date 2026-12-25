@@ -5,6 +5,7 @@ import {
   EVIDENCE_LEVELS,
   KINDS,
   PILLARS,
+  PROBLEMS,
   PROFESSIONAL_TASKS,
   READINESS,
   RISKS,
@@ -101,6 +102,14 @@ const TechnologyOutputSchema = z.object({
   technologies: z.array(z.record(z.string(), z.unknown())).max(3).default([]),
 });
 
+/** Text without a problem code the model copied from its instructions, such as "(child_development)". */
+function withoutProblemCodes(text: unknown): unknown {
+  if (typeof text !== "string") return text;
+  return text.replace(/\s*\(([^()]*)\)/g, (whole, inside: string) =>
+    inside.split(/[,;/]/).every((part) => Object.hasOwn(PROBLEMS, part.trim())) ? "" : whole,
+  );
+}
+
 /** The reply to extract_tech_v1 as evidence, without technologies that are only concepts. */
 export function parseTechnologyOutput(data: unknown): { evidence: Evidence[]; tooEarly: number } {
   const { technologies } = TechnologyOutputSchema.parse(data);
@@ -112,6 +121,7 @@ export function parseTechnologyOutput(data: unknown): { evidence: Evidence[]; to
       kind: "technology",
       initiative_name: item.name,
       implementing_org: item.developer,
+      problem_addressed: withoutProblemCodes(item.problem_addressed),
       stage: null,
       supporting_quotes: Object.fromEntries(
         Object.entries(quotes)

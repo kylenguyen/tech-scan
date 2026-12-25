@@ -20,9 +20,11 @@ export function ItemDetail(props: {
   const { detail, meta } = props;
   const metaLine = [
     countryName(detail.country),
-    detail.implementing_org ?? "—",
+    detail.implementing_org,
     progressName(meta, detail),
-  ].join(" · ");
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
 
   const firstSeen = detail.timeline.find((event) => event.kind === "first_seen");
   const timelineText = [
@@ -42,7 +44,7 @@ export function ItemDetail(props: {
       <div className="review-detail-head">
         <h2 className="review-detail-name">{detail.name}</h2>
         <Link className="review-detail-open" to={`/initiatives/${detail.id}`}>
-          Open initiative page
+          Open full page
         </Link>
       </div>
       <p className="review-meta-line">{metaLine}</p>
@@ -93,7 +95,7 @@ export function ItemDetail(props: {
           );
         })}
         {detail.evidence.length > 3 ? (
-          <p className="review-more">{detail.evidence.length - 3} more on the initiative page</p>
+          <p className="review-more">{detail.evidence.length - 3} more on the full page</p>
         ) : null}
       </section>
       <p className="review-timeline">{timelineText}</p>

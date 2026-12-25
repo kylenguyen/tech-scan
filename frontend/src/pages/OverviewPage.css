@@ -13,6 +13,10 @@
   gap: var(--sgds-gap-lg);
 }
 
+.overview-table-wrap {
+  overflow-x: auto;
+}
+
 .overview-picks a {
   color: inherit;
   font-weight: 600;
@@ -74,7 +78,7 @@
   }
 
   .overview-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

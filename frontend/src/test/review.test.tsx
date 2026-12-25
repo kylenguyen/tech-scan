@@ -563,7 +563,7 @@ describe("Review page", () => {
     expect(screen.getByText("Outcomes claimed").closest("figcaption")).not.toBeNull();
   });
 
-  it("links to the initiative page", async () => {
+  it("links to the full page", async () => {
     mockApi({
       "GET /api/auth/me": json(fixtures.me),
       "GET /api/meta": json(fixtures.meta),
@@ -576,7 +576,7 @@ describe("Review page", () => {
     expect(
       await screen.findByRole("heading", { name: "AI case-note assistant" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open initiative page" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open full page" })).toHaveAttribute(
       "href",
       "/initiatives/7",
     );

@@ -31,7 +31,7 @@ Each technology object has these keys:
   "professional_tasks": any of ["case_management", "assessment_triage", "documentation", "decision_support", "referral_coordination", "training_simulation", "supervision_wellbeing", "workforce_planning"],
   "tech_types": any of ["genai", "ai_agents", "predictive_analytics", "eligibility_automation", "data_platforms", "digital_identity", "chatbots", "mobile_apps", "iot_wearables", "robotics", "ar_vr", "geospatial", "behavioural_nudges", "other"],
   "target_population": who it is built for, string or null,
-  "problem_addressed": the problem the page says it addresses, string or null,
+  "problem_addressed": the problem the page says it addresses, in plain words without any of the codes above, string or null,
   "what_it_does": 2 to 3 plain English sentences a non-technical reader understands,
   "readiness": one of ["concept", "prototype", "tested", "on_market", "in_use"] or null,
   "start_date": "YYYY" or "YYYY-MM" or null,

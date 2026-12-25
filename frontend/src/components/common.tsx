@@ -85,7 +85,7 @@ export function PillarBadges(props: { codes: string[] }): JSX.Element {
 }
 
 export function countryName(code: string | null): string {
-  if (code === null) return "Unknown country";
+  if (code === null) return "Country not stated";
   if (code === "INT") return "International";
   if (code === "EU") return "European Union";
   try {

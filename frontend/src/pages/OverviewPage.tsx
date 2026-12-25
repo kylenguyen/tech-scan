@@ -28,42 +28,44 @@ function PicksTable(props: {
 }): JSX.Element {
   const { caption, itemHeading, progressHeading, picks, meta } = props;
   return (
-    <table className="ts-table overview-picks">
-      <caption className="visually-hidden">{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">#</th>
-          <th scope="col">{itemHeading}</th>
-          <th scope="col">Country</th>
-          <th scope="col">Pillars</th>
-          <th scope="col">{progressHeading}</th>
-          <th scope="col" className="ts-num">
-            Priority
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {picks.map((pick, index) => (
-          <tr key={pick.id}>
-            <td>{index + 1}</td>
-            <td>
-              <Link to={`/initiatives/${pick.id}`}>{pick.name}</Link>
-              {pick.kind === "technology" && pick.problems.length > 0 ? (
-                <span className="overview-pick-problems">
-                  {pick.problems.map((code) => nameFor(meta?.problems, code)).join(" · ")}
-                </span>
-              ) : null}
-            </td>
-            <td>{countryName(pick.country)}</td>
-            <td>
-              <PillarBadges codes={pick.pillars} />
-            </td>
-            <td>{progressName(meta, pick)}</td>
-            <td className="ts-num">{pick.priority === null ? "—" : pick.priority.toFixed(1)}</td>
+    <div className="overview-table-wrap">
+      <table className="ts-table overview-picks">
+        <caption className="visually-hidden">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">{itemHeading}</th>
+            <th scope="col">Country</th>
+            <th scope="col">Pillars</th>
+            <th scope="col">{progressHeading}</th>
+            <th scope="col" className="ts-num">
+              Priority
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {picks.map((pick, index) => (
+            <tr key={pick.id}>
+              <td>{index + 1}</td>
+              <td>
+                <Link to={`/initiatives/${pick.id}`}>{pick.name}</Link>
+                {pick.kind === "technology" && pick.problems.length > 0 ? (
+                  <span className="overview-pick-problems">
+                    {pick.problems.map((code) => nameFor(meta?.problems, code)).join(" · ")}
+                  </span>
+                ) : null}
+              </td>
+              <td>{countryName(pick.country)}</td>
+              <td>
+                <PillarBadges codes={pick.pillars} />
+              </td>
+              <td>{progressName(meta, pick)}</td>
+              <td className="ts-num">{pick.priority === null ? "—" : pick.priority.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

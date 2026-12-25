@@ -12,7 +12,7 @@ import {
 } from "../src/db/schema.ts";
 import { HashEmbedder, toBlob } from "../src/embed.ts";
 import { extractPending } from "../src/extract/extractor.ts";
-import { EvidenceSchema } from "../src/extract/schema.ts";
+import { EvidenceSchema, parseTechnologyOutput } from "../src/extract/schema.ts";
 import { documentsByLane, shareByLane } from "../src/lanes.ts";
 import { FakeLLM, type FakeResponse } from "../src/llm.ts";
 import { renderPrompt } from "../src/prompts.ts";
@@ -332,5 +332,20 @@ describe("known Singapore tools", () => {
     loadKnownTools(db);
     await resolvePending(db, new HashEmbedder(), new FakeLLM([]), NOW);
     expect(db.select().from(initiatives).all().every((row) => row.embedding !== null)).toBe(true);
+  });
+});
+
+describe("problem text", () => {
+  const problem = (text: string | null) =>
+    parseTechnologyOutput({ technologies: [technology({ problem_addressed: text })] }).evidence[0].problem_addressed;
+
+  it("drops problem codes the model copied from its instructions", () => {
+    expect(problem("Autism found late (child_development)")).toBe("Autism found late");
+    expect(problem("Falls at home (isolated_seniors, early_needs) go unseen")).toBe("Falls at home go unseen");
+  });
+
+  it("keeps ordinary brackets", () => {
+    expect(problem("Falls (one in three seniors a year)")).toBe("Falls (one in three seniors a year)");
+    expect(problem(null)).toBeNull();
   });
 });
