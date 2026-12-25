@@ -50,6 +50,7 @@ export const PROBLEMS = {
   isolated_seniors: "Isolated seniors",
   scams: "Scams",
   language_barriers: "Language barriers",
+  youth_mental_health: "Youth mental health",
 } as const;
 /** What each problem means, for the prompts. */
 export const PROBLEM_NOTES: Record<keyof typeof PROBLEMS, string> = {
@@ -65,6 +66,7 @@ export const PROBLEM_NOTES: Record<keyof typeof PROBLEMS, string> = {
   isolated_seniors: "older people living alone lack company and someone to notice when things go wrong",
   scams: "seniors and low-income people lose money to scams",
   language_barriers: "clients and staff do not share a language or dialect, or clients cannot read official material",
+  youth_mental_health: "children and young people face anxiety, depression or self-harm and wait too long, or are unwilling, to ask for help",
 };
 /** How far a technology has come. Anything earlier than a working prototype is not kept. */
 export const READINESS = {

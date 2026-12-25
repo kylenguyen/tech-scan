@@ -5,7 +5,7 @@ import { extractions, initiatives, llmCalls, type Initiative } from "./db/schema
 import { cosineTopK, fromBlob } from "./embed.ts";
 import { LLMError, loadPrompt, type LLMClient, type LLMResult } from "./llm.ts";
 import { renderPrompt } from "./prompts.ts";
-import { CHECKLIST_ANSWERS, CHECKLIST_ITEMS, PROBLEMS, RISK_LEVELS, codes } from "./taxonomy.ts";
+import { CHECKLIST_ANSWERS, CHECKLIST_ITEMS, PROBLEMS, RISK_LEVELS, codes, type Kind } from "./taxonomy.ts";
 import { mapLimit } from "./util.ts";
 
 export const ASSESS_PROMPT_VERSION = "assess_v1";
@@ -100,17 +100,23 @@ export function priority(scores: Record<string, number>, weights: Record<string,
   return Math.round(sum * 100) / 100;
 }
 
+/** The priority from which an entry is suggested for the shortlist. New technologies have less evidence behind
+ *  them than programmes already running, so their bar is lower. */
+export const SHORTLIST_FROM: Record<Kind, number> = { initiative: 4.0, technology: 3.5 };
+
 export function suggestLabel(
   country: string | null,
   scores: Record<string, number>,
   reasons: Record<string, string>,
   prio: number,
+  kind: Kind = "initiative",
 ): [label: string, confidence: number, reason: string] {
   if (country === "SG" || scores.novelty === 1) return ["known_in_sg", 0.9, reasons.novelty];
   if (scores.relevance <= 2) return ["not_relevant", 0.85, `Low relevance: ${reasons.relevance}`];
-  const confidence = Math.round(Math.min(0.95, 0.5 + Math.abs(prio - 4.0) / 2) * 100) / 100;
-  if (prio >= 4.0) return ["shortlist", confidence, `Priority ${prio.toFixed(2)} is at or above 4.0`];
-  return ["file", confidence, `Priority ${prio.toFixed(2)} is below 4.0`];
+  const bar = SHORTLIST_FROM[kind];
+  const confidence = Math.round(Math.min(0.95, 0.5 + Math.abs(prio - bar) / 2) * 100) / 100;
+  if (prio >= bar) return ["shortlist", confidence, `Priority ${prio.toFixed(2)} is at or above ${bar.toFixed(1)}`];
+  return ["file", confidence, `Priority ${prio.toFixed(2)} is below ${bar.toFixed(1)}`];
 }
 
 function collectQuotes(db: Db, initiativeId: number): { field: string; quote: string }[] {
@@ -173,7 +179,7 @@ function scoreFields(
     transferability: transferability[1],
   };
   const prio = priority(scores, technology ? TECH_WEIGHTS : WEIGHTS);
-  const [label, confidence, reason] = suggestLabel(country, scores, reasons, prio);
+  const [label, confidence, reason] = suggestLabel(country, scores, reasons, prio, technology ? "technology" : "initiative");
   return {
     scores,
     score_reasons: reasons,

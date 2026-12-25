@@ -78,6 +78,13 @@ describe("score", () => {
       "Priority 4.40 is at or above 4.0",
     ]);
     expect(suggestLabel("GB", scores, reasons, 3.0)).toEqual(["file", 0.95, "Priority 3.00 is below 4.0"]);
+    expect(suggestLabel("GB", scores, reasons, 3.6)[0]).toBe("file");
+    expect(suggestLabel("GB", scores, reasons, 3.6, "technology")).toEqual([
+      "shortlist",
+      0.55,
+      "Priority 3.60 is at or above 3.5",
+    ]);
+    expect(suggestLabel("GB", scores, reasons, 3.4, "technology")[0]).toBe("file");
   });
 
   it("scores with the LLM", async () => {

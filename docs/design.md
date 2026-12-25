@@ -76,7 +76,7 @@ of the source or query (`lane` in the seed files) decides which way a page is re
 | | Initiative | New technology |
 |---|---|---|
 | Kept when | it is a named programme, fund or deployment | it works at least as a prototype, and a quote on the page shows it |
-| Matched to | the three pillars | the 12 problems in `taxonomy.ts` (`PROBLEMS`) |
+| Matched to | the three pillars | the 13 problems in `taxonomy.ts` (`PROBLEMS`) |
 | How far along | stage | readiness: working prototype, tested with users, on the market, in use elsewhere |
 | Scored on (weights) | relevance .35, novelty .2, transferability .2, evidence .15, maturity .1 | problem fit .4, transferability .25, novelty .15, evidence .1, readiness .1 |
 | Extra | | an AI-written idea of how it could help here, always marked as a suggestion |
