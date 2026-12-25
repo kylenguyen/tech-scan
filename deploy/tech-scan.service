@@ -1,0 +1,23 @@
+# systemd user unit for the deployed Tech Scan dashboard. deploy/deploy.sh installs it to ~/.config/systemd/user/.
+[Unit]
+Description=Tech Scan: dashboard and daily scan (tailnet only)
+After=network-online.target
+AssertPathExists=%h/apps/techscan.env
+
+[Service]
+Type=simple
+WorkingDirectory=%h/apps/tech-scan/backend
+Environment=NODE_ENV=production
+Environment=TECHSCAN_DATA_DIR=%h/apps/techscan-data
+# Served over HTTPS by tailscale serve, so the session cookie can be Secure.
+Environment=TECHSCAN_COOKIE_SECURE=true
+# DEEPSEEK_API_KEY and any other TECHSCAN_* overrides.
+EnvironmentFile=%h/apps/techscan.env
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/share/mise/shims/node src/cli.ts serve --host 127.0.0.1 --port 8780
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
