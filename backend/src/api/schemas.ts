@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Initiative } from "../db/schema.ts";
-import { LABELS, REASON_CODES, codes } from "../taxonomy.ts";
+import { KINDS, LABELS, REASON_CODES, codes, type Kind } from "../taxonomy.ts";
 
 export const LoginRequestSchema = z.object({ username: z.string(), password: z.string() });
 
@@ -17,6 +17,9 @@ export const LibraryQuerySchema = z.object({
   country: z.string().optional(),
   stage: z.string().optional(),
   tech: z.string().optional(),
+  kind: z.enum(codes(KINDS)).optional(),
+  tech_area: z.string().optional(),
+  problem: z.string().optional(),
   label: z.string().optional(),
   sort: z.enum(["priority", "recent", "name"]).default("priority"),
   page: z.coerce.number().int().min(1).default(1),
@@ -28,6 +31,10 @@ export type Me = { id: number; username: string; role: "reviewer" | "viewer" };
 
 export type CodeLabel = { code: string; name: string };
 export type Meta = {
+  kinds: CodeLabel[];
+  tech_areas: CodeLabel[];
+  problems: CodeLabel[];
+  readiness: CodeLabel[];
   pillars: CodeLabel[];
   areas: CodeLabel[];
   professional_tasks: CodeLabel[];
@@ -52,6 +59,11 @@ export type Scores = {
 
 export type InitiativeSummary = {
   id: number;
+  kind: Kind;
+  tech_areas: string[];
+  readiness: string | null;
+  problems: string[];
+  use_idea: string | null;
   name: string;
   country: string | null;
   implementing_org: string | null;
@@ -139,12 +151,14 @@ export type Overview = {
   week_start: string;
   kpis: {
     new_this_week: number;
+    new_technologies: number;
     updates_this_week: number;
     to_review: number;
     review_minutes_left: number;
     shortlisted: number;
   };
   top_picks: InitiativeSummary[];
+  tech_picks: InitiativeSummary[];
   updates: {
     initiative_id: number;
     name: string;
@@ -185,6 +199,11 @@ export function iso(d: Date | null): string | null {
 export function toSummary(i: Initiative, evidenceCount: number): InitiativeSummary {
   return {
     id: i.id,
+    kind: i.kind,
+    tech_areas: i.tech_areas,
+    readiness: i.readiness,
+    problems: i.problems,
+    use_idea: i.use_idea,
     name: i.name,
     country: i.country,
     implementing_org: i.implementing_org,

@@ -2,6 +2,7 @@ import type {
   InitiativeDetail,
   InitiativePage,
   InitiativeSummary,
+  Kind,
   Me,
   Meta,
   Overview,
@@ -20,6 +21,9 @@ export type LibraryParams = {
   country?: string;
   stage?: string;
   tech?: string;
+  kind?: Kind;
+  tech_area?: string;
+  problem?: string;
   label?: string;
   sort?: "priority" | "recent" | "name";
   page?: number;
@@ -63,6 +67,9 @@ function queryString(params: LibraryParams): string {
     "country",
     "stage",
     "tech",
+    "kind",
+    "tech_area",
+    "problem",
     "label",
     "sort",
     "page",

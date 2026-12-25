@@ -60,6 +60,44 @@ describe("library page", () => {
     expect(within(secondRow as HTMLElement).getByText("—")).toBeInTheDocument();
   });
 
+  it("switches to new technologies and shows their filters", async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives": json(
+        pageBody([fixtures.summary(), fixtures.summary({ ...fixtures.technology, id: 9 })]),
+      ),
+    });
+
+    renderWithProviders(<LibraryPage />, { route: "/library?stage=pilot", path: "/library" });
+
+    const link = await screen.findByRole("link", { name: "HomeSense" });
+    const row = within(link.closest("tr") as HTMLElement);
+    expect(row.getByText("New technology")).toBeInTheDocument();
+    expect(row.getByText("Tested with users")).toBeInTheDocument();
+    expect(screen.getByText("2 items")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "New technology" }));
+    expect(screen.getByRole("button", { name: "New technology" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByLabelText("Stage")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Problem"), "isolated_seniors");
+    await user.selectOptions(screen.getByLabelText("Technology area"), "home_sensing_robots");
+
+    await waitFor(() => {
+      const url = calls.at(-1)?.url ?? "";
+      expect(url).toContain("kind=technology");
+      expect(url).toContain("problem=isolated_seniors");
+      expect(url).toContain("tech_area=home_sensing_robots");
+      expect(url).not.toContain("stage=");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Initiative" }));
+    await waitFor(() => expect(calls.at(-1)?.url).toContain("kind=initiative"));
+    expect(calls.at(-1)?.url).not.toContain("problem=");
+    expect(screen.queryByLabelText("Problem")).not.toBeInTheDocument();
+  });
+
   it("reads filters from the URL", async () => {
     const { calls } = mockApi({
       "GET /api/auth/me": json(fixtures.me),
@@ -274,7 +312,7 @@ describe("library page", () => {
       path: "/library",
     });
 
-    expect(await screen.findByText("No initiatives match these filters.")).toBeInTheDocument();
+    expect(await screen.findByText("No items match these filters.")).toBeInTheDocument();
     await user.click(screen.getByText("Clear filters"));
 
     await waitFor(() => {

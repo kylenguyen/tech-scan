@@ -10,10 +10,13 @@ import {
   ErrorState,
   formatDate,
   formatPercent,
+  KindTag,
   LoadingState,
   nameFor,
   PillarBadges,
+  progressName,
   quoteFieldName,
+  UseIdea,
   useMeta,
 } from "../components/common";
 import {
@@ -114,10 +117,11 @@ export default function InitiativePage(): JSX.Element {
   const headerParts = [
     country,
     hasText(data.implementing_org) ? data.implementing_org : null,
-    data.stage === null ? null : nameFor(metaData.stages, data.stage),
+    data.stage === null && data.readiness === null ? null : progressName(metaData, data),
   ].filter((part): part is string => part !== null);
 
   const chips = [
+    ...data.tech_areas.map((code) => nameFor(metaData.tech_areas, code)),
     ...data.areas.map((code) => nameFor(metaData.areas, code)),
     ...data.professional_tasks.map((code) => nameFor(metaData.professional_tasks, code)),
     ...data.ecosystem_mechanisms.map((code) =>
@@ -165,6 +169,7 @@ export default function InitiativePage(): JSX.Element {
 
       {data.pillars.length > 0 ? (
         <div className="initiative-badges">
+          <KindTag kind={data.kind} />
           <PillarBadges codes={data.pillars} />
         </div>
       ) : null}
@@ -198,6 +203,8 @@ export default function InitiativePage(): JSX.Element {
               ) : null}
             </section>
           ) : null}
+
+          <UseIdea item={data} meta={metaData} />
 
           {hasRisk ? (
             <section className="ts-section">
@@ -389,7 +396,7 @@ export default function InitiativePage(): JSX.Element {
 
           <section className="ts-card">
             <h2>Scores</h2>
-            <ScoreBars scores={data.scores} priority={data.priority} reasons={data.score_reasons} />
+            <ScoreBars scores={data.scores} priority={data.priority} reasons={data.score_reasons} kind={data.kind} />
           </section>
 
           {detailRows.length > 0 ? (

@@ -4,12 +4,15 @@ import { initiatives, extractions, initiativeEvents, llmCalls, type Initiative }
 import { type Embedder, toBlob, fromBlob, cosineTopK } from "./embed.ts";
 import { type LLMClient, LLMError, loadPrompt } from "./llm.ts";
 import { EvidenceSchema, type Evidence } from "./extract/schema.ts";
+import type { Kind } from "./taxonomy.ts";
 
 export type ResolveStats = { new: number; merged: number; llm_decisions: number };
 
 export const AUTO_MERGE = 0.92;
 export const ASK_LLM_MIN = 0.8;
 export const MERGE_PROMPT_VERSION = "merge_v1";
+export const MERGE_TECH_PROMPT_VERSION = "merge_tech_v1";
+export const READINESS_ORDER = ["prototype", "tested", "on_market", "in_use"];
 export const STAGE_ORDER: Record<string, number> = {
   idea: 0,
   announced: 1,
@@ -58,18 +61,35 @@ Organisation: ${orUnknown(existing.implementing_org)}
 What it does: ${orUnknown(existing.summary)}`;
 }
 
-function higherEvidence(current: string | null, incoming: string | null): string | null {
+function higher(order: readonly string[], current: string | null, incoming: string | null): string | null {
   if (!incoming) return current;
   if (!current) return incoming;
-  return EVIDENCE_ORDER.indexOf(incoming) > EVIDENCE_ORDER.indexOf(current) ? incoming : current;
+  return order.indexOf(incoming) > order.indexOf(current) ? incoming : current;
+}
+
+/** Entries added without the pipeline, such as the known Singapore tools, get their embedding here. */
+async function embedMissing(db: Db, embedder: Embedder): Promise<void> {
+  const rows = db
+    .select({ id: initiatives.id, name: initiatives.name, summary: initiatives.summary, country: initiatives.country })
+    .from(initiatives)
+    .where(isNull(initiatives.embedding))
+    .orderBy(initiatives.id)
+    .all();
+  if (rows.length === 0) return;
+  const vectors = await embedder.embed(rows.map((row) => initiativeText(row.name, row.summary, row.country)));
+  rows.forEach((row, i) => {
+    db.update(initiatives).set({ embedding: toBlob(vectors[i]) }).where(eq(initiatives.id, row.id)).run();
+  });
 }
 
 export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient, now: Date): Promise<ResolveStats> {
   const stats: ResolveStats = { new: 0, merged: 0, llm_decisions: 0 };
 
+  await embedMissing(db, embedder);
   const rows = db
     .select({
       id: initiatives.id,
+      kind: initiatives.kind,
       name: initiatives.name,
       country: initiatives.country,
       embedding: initiatives.embedding,
@@ -79,11 +99,13 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
     .all();
 
   const ids: number[] = [];
+  const kinds: Kind[] = [];
   const keys: string[] = [];
   const countries: (string | null)[] = [];
   const vectors: Float32Array[] = [];
   for (const row of rows) {
     ids.push(row.id);
+    kinds.push(row.kind);
     keys.push(nameKey(row.name));
     countries.push(row.country);
     vectors.push(row.embedding ? fromBlob(row.embedding) : new Float32Array(embedder.dim));
@@ -95,40 +117,46 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
     .where(isNull(extractions.initiative_id))
     .orderBy(extractions.id)
     .all();
-  const system = loadPrompt("merge_v1");
+  const prompts: Record<Kind, { version: string; system: string }> = {
+    initiative: { version: MERGE_PROMPT_VERSION, system: loadPrompt(MERGE_PROMPT_VERSION) },
+    technology: { version: MERGE_TECH_PROMPT_VERSION, system: loadPrompt(MERGE_TECH_PROMPT_VERSION) },
+  };
 
   for (const ex of pending) {
     const ev = EvidenceSchema.parse(ex.data);
     const vec = (await embedder.embed([initiativeText(ev.initiative_name, ev.what_it_does, ev.country)]))[0];
     const key = nameKey(ev.initiative_name);
+    const prompt = prompts[ev.kind];
+    // A technology and a programme that uses it stay separate entries.
+    const mergeable = (i: number) => kinds[i] === ev.kind && compatible(countries[i], ev.country);
 
     let target = -1;
     for (let i = 0; i < ids.length; i++) {
-      if (keys[i] === key && compatible(countries[i], ev.country)) {
+      if (keys[i] === key && mergeable(i)) {
         if (target === -1 || ids[i] < ids[target]) target = i;
       }
     }
 
     if (target === -1) {
       const matches = cosineTopK(vec, vectors, vectors.length);
-      const auto = matches.find(([i, sim]) => compatible(countries[i], ev.country) && sim >= AUTO_MERGE);
+      const auto = matches.find(([i, sim]) => mergeable(i) && sim >= AUTO_MERGE);
       if (auto) {
         target = auto[0];
       } else {
         const candidates = matches
-          .filter(([i, sim]) => compatible(countries[i], ev.country) && sim >= ASK_LLM_MIN)
+          .filter(([i, sim]) => mergeable(i) && sim >= ASK_LLM_MIN)
           .slice(0, 3);
         for (const [i] of candidates) {
           const existing = db.select().from(initiatives).where(eq(initiatives.id, ids[i])).get();
           if (!existing) continue;
           try {
-            const result = await llm.completeJson({ system, user: mergeUserMessage(ev, existing) });
+            const result = await llm.completeJson({ system: prompt.system, user: mergeUserMessage(ev, existing) });
             stats.llm_decisions++;
             db.insert(llmCalls)
               .values({
                 purpose: "merge",
                 model: llm.model,
-                prompt_version: MERGE_PROMPT_VERSION,
+                prompt_version: prompt.version,
                 input_tokens: result.input_tokens,
                 output_tokens: result.output_tokens,
                 ok: true,
@@ -146,7 +174,7 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
               .values({
                 purpose: "merge",
                 model: llm.model,
-                prompt_version: MERGE_PROMPT_VERSION,
+                prompt_version: prompt.version,
                 input_tokens: 0,
                 output_tokens: 0,
                 ok: false,
@@ -165,6 +193,7 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
         const created = tx
           .insert(initiatives)
           .values({
+            kind: ev.kind,
             name: ev.initiative_name,
             country: ev.country,
             implementing_org: ev.implementing_org,
@@ -176,6 +205,8 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
             professional_tasks: ev.professional_tasks,
             ecosystem_mechanisms: ev.ecosystem_mechanisms,
             tech_types: ev.tech_types,
+            tech_areas: ev.tech_areas,
+            readiness: ev.readiness,
             partners: ev.partners,
             vendors: ev.vendors,
             funders: ev.funders,
@@ -209,6 +240,7 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
           .run();
       });
       ids.push(createdId);
+      kinds.push(ev.kind);
       keys.push(key);
       countries.push(ev.country);
       vectors.push(vec);
@@ -240,12 +272,14 @@ export async function resolvePending(db: Db, embedder: Embedder, llm: LLMClient,
           professional_tasks: union(existing.professional_tasks, ev.professional_tasks),
           ecosystem_mechanisms: union(existing.ecosystem_mechanisms, ev.ecosystem_mechanisms),
           tech_types: union(existing.tech_types, ev.tech_types),
+          tech_areas: union(existing.tech_areas, ev.tech_areas),
+          readiness: higher(READINESS_ORDER, existing.readiness, ev.readiness),
           partners: union(existing.partners, ev.partners),
           vendors: union(existing.vendors, ev.vendors),
           funders: union(existing.funders, ev.funders),
           risks: union(existing.risks, ev.risks_noted),
           stage,
-          evidence_level: higherEvidence(existing.evidence_level, ev.evidence_level),
+          evidence_level: higher(EVIDENCE_ORDER, existing.evidence_level, ev.evidence_level),
           start_date: existing.start_date ?? ev.start_date,
           scale: existing.scale ?? ev.scale,
           funding: existing.funding ?? ev.funding,

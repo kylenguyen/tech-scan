@@ -11,17 +11,17 @@ import { tempDir, testDb } from "./helpers.ts";
 describe("seed loader", () => {
   it("loads the default seed", () => {
     const db = testDb();
-    expect(loadSeed(db)).toEqual({ sources: 28, queries: 30 });
-    expect(db.select().from(sources).all()).toHaveLength(28);
-    expect(db.select().from(queries).all()).toHaveLength(30);
+    expect(loadSeed(db)).toEqual({ sources: 50, queries: 71 });
+    expect(db.select().from(sources).all()).toHaveLength(50);
+    expect(db.select().from(queries).all()).toHaveLength(71);
   });
 
   it("is idempotent", () => {
     const db = testDb();
     loadSeed(db);
     loadSeed(db);
-    expect(db.select().from(sources).all()).toHaveLength(28);
-    expect(db.select().from(queries).all()).toHaveLength(30);
+    expect(db.select().from(sources).all()).toHaveLength(50);
+    expect(db.select().from(queries).all()).toHaveLength(71);
   });
 
   it("updates existing rows", () => {

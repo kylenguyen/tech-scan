@@ -27,3 +27,29 @@
 - {name: "GovTech Singapore media", url: "https://www.tech.gov.sg/media/rss.xml", kind: rss, country: SG, language: en, tier: 0, pillars: [A, B]}
 - {name: "CNA Singapore", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416", kind: rss, country: SG, language: en, tier: 0, pillars: [A]}
 - {name: "The Straits Times Singapore", url: "https://www.straitstimes.com/news/singapore/rss.xml", kind: rss, country: SG, language: en, tier: 0, pillars: [A]}
+# lane: technology = read for new technologies rather than programmes. Each feed and one of its articles was read
+# with the scanner's own fetcher on 2026-12-25. MobiHealthNews, Healthcare IT News, Digital Health, The Robot Report,
+# Tech in Asia, e27 and AI Singapore refuse the crawler; JMIR and npj Digital Medicine block article pages, so
+# their papers come in through OpenAlex.
+- {name: "MIT News: artificial intelligence", url: "https://news.mit.edu/rss/topic/artificial-intelligence2", kind: rss, country: US, language: en, tier: 4, pillars: [A, B], lane: technology}
+- {name: "MIT News: health sciences and technology", url: "https://news.mit.edu/rss/topic/health-sciences-and-technology", kind: rss, country: US, language: en, tier: 4, pillars: [A], lane: technology}
+- {name: "MIT News: assistive technology", url: "https://news.mit.edu/rss/topic/assistive-technology", kind: rss, country: US, language: en, tier: 4, pillars: [A], lane: technology}
+- {name: "MIT Technology Review", url: "https://www.technologyreview.com/feed/", kind: rss, country: US, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "IEEE Spectrum: biomedical", url: "https://spectrum.ieee.org/feeds/topic/biomedical.rss", kind: rss, country: US, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "IEEE Spectrum: robotics", url: "https://spectrum.ieee.org/feeds/topic/robotics.rss", kind: rss, country: US, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "TechXplore: machine learning and AI", url: "https://techxplore.com/rss-feed/machine-learning-ai-news/", kind: rss, country: INT, language: en, tier: 6, pillars: [A, B], lane: technology}
+- {name: "TechXplore: robotics", url: "https://techxplore.com/rss-feed/robotics-news/", kind: rss, country: INT, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "Google Research blog", url: "https://research.google/blog/rss/", kind: rss, country: US, language: en, tier: 4, pillars: [A, B], lane: technology}
+- {name: "Microsoft Research", url: "https://www.microsoft.com/en-us/research/feed/", kind: rss, country: US, language: en, tier: 4, pillars: [A, B], lane: technology}
+- {name: "STAT health tech", url: "https://www.statnews.com/category/health-tech/feed/", kind: rss, country: US, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "HTN Health Tech News (UK)", url: "https://htn.co.uk/feed/", kind: rss, country: GB, language: en, tier: 6, pillars: [A, B], lane: technology}
+- {name: "AbilityNet", url: "https://abilitynet.org.uk/rss.xml", kind: rss, country: GB, language: en, tier: 3, pillars: [A], lane: technology}
+- {name: "Disability Horizons", url: "https://disabilityhorizons.com/feed/", kind: rss, country: GB, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "Aging and Health Technology Watch", url: "https://www.ageinplacetech.com/rss.xml", kind: rss, country: US, language: en, tier: 6, pillars: [A], lane: technology}
+- {name: "EdSurge", url: "https://www.edsurge.com/articles_rss", kind: rss, country: US, language: en, tier: 6, pillars: [A, B], lane: technology}
+- {name: "CGAP", url: "https://www.cgap.org/rss.xml", kind: rss, country: INT, language: en, tier: 4, pillars: [A, C], lane: technology}
+- {name: "A*STAR Research", url: "https://research.a-star.edu.sg/feed/", kind: rss, country: SG, language: en, tier: 0, pillars: [A], lane: technology}
+- {name: "AI Incident Database", url: "https://incidentdatabase.ai/rss.xml", kind: rss, country: INT, language: en, tier: 4, pillars: [A, B], lane: technology}
+- {name: "Partnership on AI", url: "https://partnershiponai.org/feed/", kind: rss, country: INT, language: en, tier: 4, pillars: [B, C], lane: technology}
+- {name: "arXiv: human-computer interaction", url: "https://rss.arxiv.org/rss/cs.HC", kind: rss, country: INT, language: en, tier: 4, pillars: [A, B], lane: technology}
+- {name: "arXiv: computers and society", url: "https://rss.arxiv.org/rss/cs.CY", kind: rss, country: INT, language: en, tier: 4, pillars: [A, B], lane: technology}

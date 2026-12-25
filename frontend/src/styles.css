@@ -254,6 +254,50 @@ textarea {
   align-items: center;
 }
 
+.ts-kind-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--sgds-primary-border-color-default);
+  border-radius: var(--sgds-border-radius-sm);
+  color: var(--sgds-primary-color-default);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.ts-idea {
+  margin-block: var(--sgds-gap-md);
+  padding: var(--sgds-gap-md);
+  border-inline-start: 4px solid var(--sgds-primary-border-color-default);
+  background: var(--sgds-primary-surface-translucent);
+}
+
+.ts-idea h3 {
+  margin-block: 0 var(--sgds-gap-xs);
+  font-size: 1rem;
+}
+
+.ts-idea p {
+  margin-block: 0 var(--sgds-gap-sm);
+}
+
+.ts-idea-problems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-xs);
+}
+
+.ts-idea-problems .ts-chip {
+  white-space: normal;
+}
+
+.ts-idea .ts-idea-note {
+  margin-bottom: 0;
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+}
+
 .ts-pillar-badge {
   white-space: nowrap;
 }

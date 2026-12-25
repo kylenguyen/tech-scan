@@ -133,6 +133,7 @@ export async function runPipeline(
       snapshotDir(settings),
       settings.maxFetchPerRun,
       now,
+      settings.techShare,
     );
     stats.fetched = fetched.fetched;
     stats.fetch_failed = fetched.failed;
@@ -142,6 +143,7 @@ export async function runPipeline(
     const extracted = await extractPending(db, llm, {
       limit: settings.maxLlmDocsPerRun,
       concurrency: settings.llmConcurrency,
+      techShare: settings.techShare,
     });
     stats.rejected = extracted.rejected;
     stats.extracted = extracted.extracted;
@@ -161,6 +163,8 @@ export async function runPipeline(
       weekStartFor(now, settings.timezone),
       settings.queueSize,
       rng,
+      false,
+      settings.queueTechSize,
     );
 
     sumLlmTokens();

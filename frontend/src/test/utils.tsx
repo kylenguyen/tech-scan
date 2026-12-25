@@ -73,6 +73,25 @@ const TECH_TYPES = {
   other: "Other",
 } as const;
 
+const KINDS = { initiative: "Initiative", technology: "New technology" } as const;
+
+const TECH_AREAS = {
+  ai_assistants: "AI assistants and agents",
+  home_sensing_robots: "Smart homes, sensors and care robots",
+} as const;
+
+const PROBLEMS = {
+  admin_time: "Staff time lost to administration",
+  isolated_seniors: "Isolated seniors",
+} as const;
+
+const READINESS = {
+  prototype: "Working prototype",
+  tested: "Tested with users",
+  on_market: "On the market",
+  in_use: "In use elsewhere",
+} as const;
+
 const STAGES = {
   idea: "Idea",
   announced: "Announced",
@@ -125,6 +144,7 @@ const REASON_CODES = {
   weak_evidence: "Weak evidence",
   poor_fit_sg: "Poor fit for Singapore",
   duplicate: "Duplicate",
+  too_early: "Too early",
   other: "Other",
 } as const;
 
@@ -149,6 +169,10 @@ function labelEntries(): (CodeLabel & { key: string })[] {
 }
 
 const meta: Meta = {
+  kinds: codeLabels(KINDS),
+  tech_areas: codeLabels(TECH_AREAS),
+  problems: codeLabels(PROBLEMS),
+  readiness: codeLabels(READINESS),
   pillars: codeLabels(PILLARS),
   areas: codeLabels(AREAS),
   professional_tasks: codeLabels(PROFESSIONAL_TASKS),
@@ -240,6 +264,11 @@ export function renderWithProviders(
 function summary(o: Partial<InitiativeSummary> = {}): InitiativeSummary {
   return {
     id: 7,
+    kind: "initiative",
+    tech_areas: [],
+    readiness: null,
+    problems: [],
+    use_idea: null,
     name: "AI case-note assistant",
     country: "GB",
     implementing_org: "Leeds City Council",
@@ -260,6 +289,17 @@ function summary(o: Partial<InitiativeSummary> = {}): InitiativeSummary {
     ...o,
   };
 }
+
+/** The fields that make a summary or detail a new technology. */
+const technology: Partial<InitiativeDetail> = {
+  kind: "technology",
+  name: "HomeSense",
+  stage: null,
+  readiness: "tested",
+  tech_areas: ["home_sensing_robots"],
+  problems: ["isolated_seniors"],
+  use_idea: "Befriending services could offer it to seniors who live alone.",
+};
 
 function detail(o: Partial<InitiativeDetail> = {}): InitiativeDetail {
   return {
@@ -344,6 +384,7 @@ export const fixtures: {
   me: Me;
   viewer: Me;
   meta: Meta;
+  technology: Partial<InitiativeDetail>;
   summary(o?: Partial<InitiativeSummary>): InitiativeSummary;
   detail(o?: Partial<InitiativeDetail>): InitiativeDetail;
   queue(o?: Partial<ReviewQueue>): ReviewQueue;
@@ -351,6 +392,7 @@ export const fixtures: {
   me: { id: 1, username: "kyle", role: "reviewer" },
   viewer: { id: 2, username: "ana", role: "viewer" },
   meta,
+  technology,
   summary,
   detail,
   queue,

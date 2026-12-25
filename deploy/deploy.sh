@@ -118,9 +118,14 @@ if [[ -f "$DB" ]]; then
   node -e 'const {DatabaseSync}=require("node:sqlite");const [src,dst]=process.argv.slice(1);const d=new DatabaseSync(src);d.prepare("VACUUM INTO ?").run(dst);d.close()' "$DB" "$backup"
   log "database backup: $backup"
   find "$DATA_DIR/backups" -name 'techscan-*.db' | sort -r | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm --
-else
-  # First deploy: create the tables and load the seed sources and queries.
-  (cd backend && TECHSCAN_DATA_DIR="$DATA_DIR" node src/cli.ts seed)
+fi
+
+# Create or migrate the tables, then add new seed sources, queries and Singapore tools and update changed ones.
+# Migrations only add to the database, so the running version keeps working until the restart.
+if ! (cd backend && TECHSCAN_DATA_DIR="$DATA_DIR" node src/cli.ts seed); then
+  log "loading the seed failed; rolling back to ${prev:0:7}"
+  build "$prev"
+  die "deploy of $ref failed; the service was not restarted"
 fi
 
 systemctl --user restart "$UNIT"

@@ -1,4 +1,5 @@
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { Kind } from "../taxonomy.ts";
 
 const now = () => new Date();
 const ts = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -35,6 +36,7 @@ export const sources = sqliteTable("sources", {
   language: text().notNull(),
   tier: integer().notNull(),
   pillars: list("pillars"),
+  lane: text().$type<Kind>().notNull().default("initiative"),
   enabled: integer({ mode: "boolean" }).notNull().default(true),
   etag: text(),
   last_modified: text(),
@@ -48,6 +50,7 @@ export const queries = sqliteTable("queries", {
   pillar: text().notNull(),
   language: text().notNull(),
   engines: list("engines"),
+  lane: text().$type<Kind>().notNull().default("initiative"),
   enabled: integer({ mode: "boolean" }).notNull().default(true),
   last_run_at: ts("last_run_at"),
 });
@@ -80,6 +83,7 @@ export const initiatives = sqliteTable(
   "initiatives",
   {
     id: integer().primaryKey({ autoIncrement: true }),
+    kind: text().$type<Kind>().notNull().default("initiative"),
     name: text().notNull(),
     country: text(),
     implementing_org: text(),
@@ -91,6 +95,11 @@ export const initiatives = sqliteTable(
     professional_tasks: list("professional_tasks"),
     ecosystem_mechanisms: list("ecosystem_mechanisms"),
     tech_types: list("tech_types"),
+    // Technologies only: areas and readiness are read from the page; problems and use_idea are the model's assessment.
+    tech_areas: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    readiness: text(),
+    problems: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    use_idea: text(),
     partners: list("partners"),
     vendors: list("vendors"),
     funders: list("funders"),

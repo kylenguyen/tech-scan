@@ -27,7 +27,7 @@ export function ShortcutHelp(props: { onClose(): void }): JSX.Element {
             </tr>
             <tr>
               <th scope="row">
-                <Kbd>1</Kbd>–<Kbd>7</Kbd>
+                <Kbd>1</Kbd>–<Kbd>8</Kbd>
               </th>
               <td>Choose a reason (after picking another label)</td>
             </tr>

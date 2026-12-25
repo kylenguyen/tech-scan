@@ -1,7 +1,7 @@
 import { useState, type JSX } from "react";
 import { SgdsProgressBar } from "@govtechsg/sgds-web-component/react";
 import type { QueueEntry } from "../../api/types";
-import { nameFor, PillarBadges, useMeta } from "../../components/common";
+import { KindTag, nameFor, PillarBadges, useMeta } from "../../components/common";
 import { Button } from "../../components/ui";
 
 export function QueueList(props: {
@@ -53,6 +53,7 @@ export function QueueList(props: {
                 <span className="review-list-main">
                   <span className="review-list-name">{item.initiative.name}</span>
                   <span className="review-list-sub">
+                    <KindTag kind={item.initiative.kind} />
                     <PillarBadges codes={item.initiative.pillars} />
                     {suggestedLabel !== null ? (
                       <span>{nameFor(meta.data?.labels, suggestedLabel)}</span>

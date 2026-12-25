@@ -2,7 +2,13 @@ export type Me = { id: number; username: string; role: "reviewer" | "viewer" };
 
 export type CodeLabel = { code: string; name: string };
 
+export type Kind = "initiative" | "technology";
+
 export type Meta = {
+  kinds: CodeLabel[];
+  tech_areas: CodeLabel[];
+  problems: CodeLabel[];
+  readiness: CodeLabel[];
   pillars: CodeLabel[];
   areas: CodeLabel[];
   professional_tasks: CodeLabel[];
@@ -27,6 +33,11 @@ export type Scores = {
 
 export type InitiativeSummary = {
   id: number;
+  kind: Kind;
+  tech_areas: string[];
+  readiness: string | null;
+  problems: string[];
+  use_idea: string | null;
   name: string;
   country: string | null;
   implementing_org: string | null;
@@ -114,12 +125,14 @@ export type Overview = {
   week_start: string;
   kpis: {
     new_this_week: number;
+    new_technologies: number;
     updates_this_week: number;
     to_review: number;
     review_minutes_left: number;
     shortlisted: number;
   };
   top_picks: InitiativeSummary[];
+  tech_picks: InitiativeSummary[];
   updates: {
     initiative_id: number;
     name: string;
@@ -165,6 +178,9 @@ export type LibraryQuery = {
   country?: string;
   stage?: string;
   tech?: string;
+  kind?: Kind;
+  tech_area?: string;
+  problem?: string;
   label?: string;
   sort: "priority" | "recent" | "name";
   page: number;

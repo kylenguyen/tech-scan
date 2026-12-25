@@ -17,6 +17,7 @@ function overview(o: Partial<Overview> = {}): Overview {
     week_start: "2026-12-21",
     kpis: {
       new_this_week: 46,
+      new_technologies: 12,
       updates_this_week: 9,
       to_review: 34,
       review_minutes_left: 5,
@@ -40,6 +41,7 @@ function overview(o: Partial<Overview> = {}): Overview {
         priority: 4.1,
       }),
     ],
+    tech_picks: [fixtures.summary({ ...fixtures.technology, id: 9, priority: 4.4 })],
     updates: [
       {
         initiative_id: 12,
@@ -78,7 +80,7 @@ describe("Overview page", () => {
     renderWithProviders(<OverviewPage />, { route: "/" });
 
     expect(await screen.findByText("Week of 21 Dec 2026")).toBeInTheDocument();
-    expect(screen.getByText("New this week")).toBeInTheDocument();
+    expect(screen.getByText("New initiatives")).toBeInTheDocument();
     expect(screen.getByText("46")).toBeInTheDocument();
     expect(screen.getByText("~5 min")).toBeInTheDocument();
     expect(screen.getByText("FamilyLink: Pilot → Scaled")).toBeInTheDocument();
@@ -95,12 +97,27 @@ describe("Overview page", () => {
     expect(secondPick).toHaveAttribute("href", "/initiatives/8");
   });
 
+  it("lists new technologies with the problems they could help", async () => {
+    mockSignedIn(overview());
+
+    renderWithProviders(<OverviewPage />, { route: "/" });
+
+    const link = await screen.findByRole("link", { name: "HomeSense" });
+    const row = within(link.closest("tr") as HTMLElement);
+    expect(row.getByText("Isolated seniors")).toBeInTheDocument();
+    expect(row.getByText("Tested with users")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^New technologies/ })).toHaveAttribute(
+      "href",
+      "/library?kind=technology&sort=recent",
+    );
+  });
+
   it("filters by pillar", async () => {
     const user = userEvent.setup();
     const { calls } = mockSignedIn(overview());
 
     renderWithProviders(<OverviewPage />, { route: "/" });
-    await screen.findByText("New this week");
+    await screen.findByText("New initiatives");
 
     const select = screen.getByLabelText("Pillar");
     await user.selectOptions(select, "C");
@@ -120,13 +137,13 @@ describe("Overview page", () => {
 
     renderWithProviders(<OverviewPage />, { route: "/?pillar=B" });
 
-    expect(await screen.findByText("New this week")).toBeInTheDocument();
+    expect(await screen.findByText("New initiatives")).toBeInTheDocument();
     expect(screen.getByLabelText("Pillar")).toHaveValue("B");
     expect(calls.some((call) => call.url === "/api/overview?pillar=B")).toBe(true);
   });
 
   it("shows empty states", async () => {
-    mockSignedIn(overview({ top_picks: [], updates: [], last_run: null }));
+    mockSignedIn(overview({ top_picks: [], tech_picks: [], updates: [], last_run: null }));
 
     renderWithProviders(<OverviewPage />, { route: "/" });
 
@@ -134,6 +151,7 @@ describe("Overview page", () => {
     expect(
       screen.getByText("No stage changes on tracked initiatives this week."),
     ).toBeInTheDocument();
+    expect(screen.getByText("No new technologies this week yet.")).toBeInTheDocument();
     expect(screen.getByText("No scans yet")).toBeInTheDocument();
   });
 
@@ -172,6 +190,7 @@ describe("Overview page", () => {
       overview({
         kpis: {
           new_this_week: 46,
+      new_technologies: 12,
           updates_this_week: 9,
           to_review: 0,
           review_minutes_left: 0,
@@ -181,7 +200,7 @@ describe("Overview page", () => {
     );
 
     renderWithProviders(<OverviewPage />, { route: "/" });
-    await screen.findByText("New this week");
+    await screen.findByText("New initiatives");
     expect(
       screen.queryByRole("link", { name: /^Start review/ }),
     ).not.toBeInTheDocument();
@@ -194,7 +213,7 @@ describe("Overview page", () => {
 
     expect(
       await screen.findByText(
-        "Last scan 21 Dec 2026 · 10 new documents · 2 new initiatives",
+        "Last scan 21 Dec 2026 · 10 new documents · 2 new items",
       ),
     ).toBeInTheDocument();
   });

@@ -2,10 +2,13 @@ import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import type { InitiativeDetail, Meta } from "../../api/types";
 import {
+  KindTag,
   PillarBadges,
+  UseIdea,
   countryName,
   formatDate,
   nameFor,
+  progressName,
   quoteFieldName,
 } from "../../components/common";
 import { RiskBadge, ScoreBars } from "../../components/ui";
@@ -18,7 +21,7 @@ export function ItemDetail(props: {
   const metaLine = [
     countryName(detail.country),
     detail.implementing_org ?? "—",
-    nameFor(meta?.stages, detail.stage),
+    progressName(meta, detail),
   ].join(" · ");
 
   const firstSeen = detail.timeline.find((event) => event.kind === "first_seen");
@@ -44,7 +47,13 @@ export function ItemDetail(props: {
       </div>
       <p className="review-meta-line">{metaLine}</p>
       <div className="review-badges">
+        <KindTag kind={detail.kind} />
         <PillarBadges codes={detail.pillars} />
+        {detail.tech_areas.map((code) => (
+          <span key={code} className="review-chip">
+            {nameFor(meta?.tech_areas, code)}
+          </span>
+        ))}
         {detail.tech_types.map((code) => (
           <span key={code} className="review-chip">
             {nameFor(meta?.tech_types, code)}
@@ -52,8 +61,9 @@ export function ItemDetail(props: {
         ))}
         {detail.risk_level !== null ? <RiskBadge level={detail.risk_level} /> : null}
       </div>
-      <ScoreBars scores={detail.scores} priority={detail.priority} />
+      <ScoreBars scores={detail.scores} priority={detail.priority} kind={detail.kind} />
       {detail.summary !== null ? <p className="review-summary">{detail.summary}</p> : null}
+      <UseIdea item={detail} meta={meta} />
       <section className="review-evidence">
         <h3>Evidence ({detail.evidence.length})</h3>
         {documents.map((document) => {

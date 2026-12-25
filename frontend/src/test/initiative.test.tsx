@@ -98,6 +98,28 @@ describe("Initiative page", () => {
     expect(screen.queryByText(/Suggested:/)).not.toBeInTheDocument();
   });
 
+  it("shows how a new technology could help, and nothing of the kind for a programme", async () => {
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives/7": json(fixtures.detail({ ...fixtures.technology, id: 7 })),
+    });
+    const first = renderWithProviders(<InitiativePage />, { route: "/initiatives/7", path: "/initiatives/:id" });
+    expect(await screen.findByRole("region", { name: "How this could help us" })).toBeInTheDocument();
+    expect(screen.getByText("Smart homes, sensors and care robots")).toBeInTheDocument();
+    expect(screen.getByText("Readiness")).toBeInTheDocument();
+    first.unmount();
+
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/initiatives/7": json(fixtures.detail()),
+    });
+    renderWithProviders(<InitiativePage />, { route: "/initiatives/7", path: "/initiatives/:id" });
+    expect(await screen.findByText("Relevance")).toBeInTheDocument();
+    expect(screen.queryByText("How this could help us")).not.toBeInTheDocument();
+  });
+
   it("renders the timeline and label history", async () => {
     mockInitiative(
       fixtures.detail({

@@ -14,7 +14,7 @@ import { Fetcher } from "./fetch/http.ts";
 import { runPipeline } from "./pipeline.ts";
 import { buildQueue, weekStartFor } from "./queue.ts";
 import { PipelineScheduler } from "./scheduler.ts";
-import { loadSeed } from "./seed/loader.ts";
+import { loadKnownTools, loadSeed } from "./seed/loader.ts";
 import { InputError } from "./util.ts";
 
 export type CliIo = { out(line: string): void; err(line: string): void };
@@ -66,14 +66,15 @@ export async function main(
 
   program
     .command("seed")
-    .description("load seed sources and queries")
+    .description("load or update the seed sources, queries and Singapore tools")
     .action(async () => {
       const settings = loadSettings(env);
       const db = openDb(dbPath(settings));
       try {
         initDb(db);
         const counts = loadSeed(db);
-        io.out(`Seeded ${counts.sources} sources and ${counts.queries} queries`);
+        const tools = loadKnownTools(db);
+        io.out(`Seeded ${counts.sources} sources and ${counts.queries} queries, added ${tools} Singapore tools`);
       } finally {
         closeDb(db);
       }
@@ -182,7 +183,7 @@ export async function main(
       try {
         initDb(db);
         const ws = weekStartFor(utcnow(), settings.timezone);
-        const n = buildQueue(db, ws, settings.queueSize, Math.random, true);
+        const n = buildQueue(db, ws, settings.queueSize, Math.random, true, settings.queueTechSize);
         io.out(`Queued ${n} items for week of ${ws}`);
       } finally {
         closeDb(db);

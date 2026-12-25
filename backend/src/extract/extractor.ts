@@ -1,14 +1,18 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { ZodError } from "zod";
 import type { Db } from "../db/index.ts";
 import { documents, extractions, llmCalls, sources } from "../db/schema.ts";
+import { documentsByLane, shareByLane } from "../lanes.ts";
 import { LLMError, loadPrompt, type LLMClient, type LLMResult } from "../llm.ts";
+import { renderPrompt } from "../prompts.ts";
+import type { Kind } from "../taxonomy.ts";
 import { mapLimit, ymd } from "../util.ts";
 import { prescreen } from "./prescreen.ts";
 import { applyQuoteCheck } from "./quotecheck.ts";
-import { ExtractionOutputSchema, type Evidence, type ExtractionOutput, type QuotedField } from "./schema.ts";
+import { ExtractionOutputSchema, parseTechnologyOutput, type Evidence, type QuotedField } from "./schema.ts";
 
 export const PROMPT_VERSION = "extract_v1";
+export const TECH_PROMPT_VERSION = "extract_tech_v1";
 export const MAX_TEXT_CHARS = 30_000;
 
 export type ExtractStats = {
@@ -21,8 +25,11 @@ export type ExtractStats = {
   output_tokens: number;
 };
 
+type ParsedOutput = { evidence: Evidence[]; tooEarly: number };
+type Reader = { version: string; system: string; parse(data: unknown): ParsedOutput };
+
 type CallOutcome =
-  | { output: ExtractionOutput; error?: undefined; results: LLMResult[] }
+  | { output: ParsedOutput; error?: undefined; results: LLMResult[] }
   | { output?: undefined; error: unknown; results: LLMResult[] };
 
 function errorText(err: unknown): string {
@@ -50,18 +57,33 @@ function userMessage(
   ].join("\n");
 }
 
+function readers(): Record<Kind, Reader> {
+  return {
+    initiative: {
+      version: PROMPT_VERSION,
+      system: loadPrompt(PROMPT_VERSION),
+      parse: (data) => ({ evidence: ExtractionOutputSchema.parse(data).initiatives, tooEarly: 0 }),
+    },
+    technology: {
+      version: TECH_PROMPT_VERSION,
+      system: renderPrompt(TECH_PROMPT_VERSION),
+      parse: parseTechnologyOutput,
+    },
+  };
+}
+
 async function callModel(
   llm: LLMClient,
-  system: string,
+  reader: Reader,
   baseUser: string,
 ): Promise<CallOutcome> {
   const results: LLMResult[] = [];
   let user = baseUser;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const result = await llm.completeJson({ system, user });
+      const result = await llm.completeJson({ system: reader.system, user });
       results.push(result);
-      const output = ExtractionOutputSchema.parse(result.data);
+      const output = reader.parse(result.data);
       return { output, results };
     } catch (err) {
       const retryable = err instanceof LLMError || err instanceof ZodError;
@@ -79,7 +101,7 @@ async function callModel(
 export async function extractPending(
   db: Db,
   llm: LLMClient,
-  opts: { limit: number; concurrency: number },
+  opts: { limit: number; concurrency: number; techShare?: number },
 ): Promise<ExtractStats> {
   const stats: ExtractStats = {
     rejected: 0,
@@ -91,12 +113,14 @@ export async function extractPending(
     output_tokens: 0,
   };
 
+  const order = [asc(documents.fetched_at), asc(documents.id)];
+  const chosen = shareByLane(documentsByLane(db, "fetched", order), opts.limit, opts.techShare ?? 0);
+  const laneById = new Map(chosen.map((doc) => [doc.id, doc.lane]));
   const docs = db
     .select()
     .from(documents)
-    .where(eq(documents.status, "fetched"))
-    .orderBy(asc(documents.fetched_at), asc(documents.id))
-    .limit(opts.limit)
+    .where(inArray(documents.id, [...laneById.keys()]))
+    .orderBy(...order)
     .all();
 
   const pending: (typeof documents.$inferSelect)[] = [];
@@ -115,7 +139,7 @@ export async function extractPending(
     }
   }
 
-  const system = loadPrompt(PROMPT_VERSION);
+  const byLane = readers();
   const sourceNames = new Map(
     db
       .select({ id: sources.id, name: sources.name })
@@ -126,15 +150,16 @@ export async function extractPending(
 
   const tasks = pending.map((doc) => ({
     doc,
+    reader: byLane[laneById.get(doc.id) ?? "initiative"],
     user: userMessage(doc, (doc.source_id !== null ? sourceNames.get(doc.source_id) : undefined) ?? "search result"),
   }));
 
   const outcomes = await mapLimit(tasks, opts.concurrency, (task) =>
-    callModel(llm, system, task.user),
+    callModel(llm, task.reader, task.user),
   );
 
   for (let i = 0; i < tasks.length; i++) {
-    const doc = tasks[i].doc;
+    const { doc, reader } = tasks[i];
     const outcome = outcomes[i];
     db.transaction((tx) => {
       for (const result of outcome.results) {
@@ -142,7 +167,7 @@ export async function extractPending(
           .values({
             purpose: "extract",
             model: llm.model,
-            prompt_version: PROMPT_VERSION,
+            prompt_version: reader.version,
             input_tokens: result.input_tokens,
             output_tokens: result.output_tokens,
             ok: true,
@@ -159,7 +184,7 @@ export async function extractPending(
           .values({
             purpose: "extract",
             model: llm.model,
-            prompt_version: PROMPT_VERSION,
+            prompt_version: reader.version,
             input_tokens: 0,
             output_tokens: 0,
             ok: false,
@@ -175,11 +200,23 @@ export async function extractPending(
         return;
       }
 
+      const { evidence, tooEarly } = outcome.output;
       const kept: { evidence: Evidence; dropped: QuotedField[] }[] = [];
-      for (const ev of outcome.output.initiatives) {
+      let noReadiness = 0;
+      for (const ev of evidence) {
         const checked = applyQuoteCheck(ev, doc.text ?? "");
-        if (checked.evidence !== null) kept.push({ evidence: checked.evidence, dropped: checked.dropped });
+        if (checked.evidence === null) continue;
+        // A technology is kept only when the page itself shows that something working exists.
+        if (ev.kind === "technology" && checked.evidence.readiness === null) {
+          noReadiness += 1;
+          continue;
+        }
+        kept.push({ evidence: checked.evidence, dropped: checked.dropped });
       }
+      let detail: string | null = null;
+      if (noReadiness > 0) detail = "No quote shows a working prototype";
+      else if (evidence.length > 0) detail = "All initiatives failed the quote check";
+      else if (tooEarly > 0) detail = "Earlier than a working prototype";
 
       for (const item of kept) {
         tx.insert(extractions)
@@ -188,7 +225,7 @@ export async function extractPending(
             data: item.evidence,
             dropped_fields: item.dropped,
             model: llm.model,
-            prompt_version: PROMPT_VERSION,
+            prompt_version: reader.version,
           })
           .run();
       }
@@ -204,9 +241,7 @@ export async function extractPending(
         tx.update(documents)
           .set({
             status: "not_initiative",
-            ...(outcome.output.initiatives.length > 0
-              ? { status_detail: "All initiatives failed the quote check" }
-              : {}),
+            ...(detail !== null ? { status_detail: detail } : {}),
           })
           .where(eq(documents.id, doc.id))
           .run();

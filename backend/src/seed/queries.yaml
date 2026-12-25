@@ -29,3 +29,56 @@
 - {text: '"impact investment" family technology', pillar: C, language: en, engines: [gdelt]}
 - {text: '"regulatory sandbox" "social services"', pillar: C, language: en, engines: [gdelt]}
 - {text: '"innovation fund" "social care"', pillar: C, language: en, engines: [gdelt]}
+# lane: technology = new technologies matched against MSF's problems (taxonomy.ts, PROBLEMS). Mostly openalex:
+# GDELT refuses many requests, so it gets only the searches where news matters most.
+# AI assistants and agents
+- {text: '"generative AI" "social work" prototype', pillar: B, language: en, engines: [openalex], lane: technology}
+- {text: '"large language model" "case management" "social services"', pillar: B, language: en, engines: [openalex], lane: technology}
+- {text: '"large language model" "benefits" eligibility navigation', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"artificial intelligence" caregivers assistant app', pillar: A, language: en, engines: [gdelt, openalex], lane: technology}
+- {text: '"conversational agent" parenting support', pillar: A, language: en, engines: [openalex], lane: technology}
+# Speech and translation AI
+- {text: '"speech translation" "low-resource" healthcare OR "social services"', pillar: B, language: en, engines: [openalex], lane: technology}
+- {text: '"voice assistant" "older adults" dialect', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"ambient" "clinical documentation" speech "artificial intelligence"', pillar: B, language: en, engines: [openalex], lane: technology}
+# Healthtech and mental health
+- {text: '"digital therapeutic" children OR adolescents', pillar: A, language: en, engines: [gdelt, openalex], lane: technology}
+- {text: '"postpartum depression" "digital intervention"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"youth mental health" app randomized', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: 'wearable stress "social workers" OR caregivers', pillar: B, language: en, engines: [openalex], lane: technology}
+# Smart homes, sensors and care robots
+- {text: '"fall detection" home radar "older adults"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"socially assistive robot" loneliness', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"companion robot" seniors', pillar: A, language: en, engines: [gdelt], lane: technology}
+- {text: '"living alone" sensors "older adults" monitoring', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '介護ロボット 見守り', pillar: A, language: ja, engines: [gdelt], lane: technology}
+- {text: '돌봄 로봇 독거노인', pillar: A, language: ko, engines: [gdelt], lane: technology}
+- {text: '智慧养老 机器人', pillar: A, language: zh, engines: [gdelt], lane: technology}
+# Assistive technology
+- {text: '"smart glasses" blind OR "visually impaired"', pillar: A, language: en, engines: [gdelt, openalex], lane: technology}
+- {text: '"sign language" translation "deep learning"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"augmentative and alternative communication" "artificial intelligence"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"intellectual disability" assistive app independence', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"brain-computer interface" communication paralysis home', pillar: A, language: en, engines: [openalex], lane: technology}
+# Child development and learning
+- {text: '"developmental delay" screening "machine learning" children', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: 'autism screening tablet OR smartphone toddlers', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"speech therapy" children "artificial intelligence"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"preschool teachers" "artificial intelligence" tool classroom', pillar: B, language: en, engines: [openalex], lane: technology}
+# Money and fintech
+- {text: '"low-income" budgeting app "financial wellbeing"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"scam detection" "older adults"', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"scam" "artificial intelligence" protect seniors bank', pillar: A, language: en, engines: [gdelt], lane: technology}
+# Safety technology
+- {text: '"online grooming" detection children', pillar: A, language: en, engines: [gdelt, openalex], lane: technology}
+- {text: '"intimate partner violence" "machine learning" OR app detection', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"technology-facilitated abuse" tool survivors', pillar: A, language: en, engines: [openalex], lane: technology}
+- {text: '"child abuse" "natural language processing" detection', pillar: B, language: en, engines: [openalex], lane: technology}
+# Virtual reality and simulation
+- {text: '"virtual reality" "social workers" OR "child protection" training', pillar: B, language: en, engines: [openalex], lane: technology}
+- {text: '"virtual patient" "large language model" counselling training', pillar: B, language: en, engines: [openalex], lane: technology}
+- {text: '"virtual reality" autism "social skills"', pillar: A, language: en, engines: [openalex], lane: technology}
+# Data sharing and privacy
+- {text: '"synthetic data" OR "federated learning" "child welfare" OR "social services"', pillar: C, language: en, engines: [openalex], lane: technology}
+- {text: '"linked administrative data" "early warning" families', pillar: C, language: en, engines: [openalex], lane: technology}
+- {text: '"online dispute resolution" OR "co-parenting app" divorce', pillar: A, language: en, engines: [openalex], lane: technology}

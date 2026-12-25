@@ -1,6 +1,6 @@
 # Tech Scan: design of a self-improving horizon scanner for social and family tech
 
-Status: draft v0.3 · 2026-12-24
+Status: draft v0.4 · 2026-12-25
 
 ## 0. Decisions so far
 
@@ -15,6 +15,8 @@ Status: draft v0.3 · 2026-12-24
 | Audience and data | the user and their team; public data sources only | two roles (Reviewer, Viewer); no email, in-app only (§6.6) |
 | Design system | Singapore Government Design System (SGDS) | §6.5, §9 |
 | Paid data sources | none | free sources and APIs only (§4.1, §9) |
+| New technologies | scanned beside programmes, from a working prototype onwards, matched to a fixed list of problems | second kind of entry with its own sources, prompts and scoring (§2.4) |
+| Weekly split | 35 items: 25 initiatives, 10 new technologies | `TECHSCAN_QUEUE_TECH_SIZE` (§6.3) |
 
 ## 1. Purpose
 
@@ -64,6 +66,31 @@ All countries, with weighted attention to jurisdictions whose context transfers 
 highly digital states (Estonia, Denmark, Finland, Netherlands, New Zealand, Israel), Asian peers with similar
 family policy concerns (Japan, South Korea, Taiwan, Hong Kong, China), and large innovators (UK, Australia,
 Canada, US states, EU).
+
+### 2.4 New technologies
+
+An **initiative** is a programme running somewhere. A **new technology** is something built, often for another
+sector, that could help with one of our problems. Both go through the same pipeline and dashboard; the lane
+of the source or query (`lane` in the seed files) decides which way a page is read.
+
+| | Initiative | New technology |
+|---|---|---|
+| Kept when | it is a named programme, fund or deployment | it works at least as a prototype, and a quote on the page shows it |
+| Matched to | the three pillars | the 12 problems in `taxonomy.ts` (`PROBLEMS`) |
+| How far along | stage | readiness: working prototype, tested with users, on the market, in use elsewhere |
+| Scored on (weights) | relevance .35, novelty .2, transferability .2, evidence .15, maturity .1 | problem fit .4, transferability .25, novelty .15, evidence .1, readiness .1 |
+| Extra | | an AI-written idea of how it could help here, always marked as a suggestion |
+
+- **Technology areas**: AI assistants and agents · speech and translation · healthtech and mental health · smart
+  homes, sensors and care robots · assistive technology · child development and learning · money and fintech ·
+  safety · virtual reality and simulation · data sharing and privacy.
+- **Problems**: eight come from MSF's 2026 Committee of Supply speech and July 2026 announcement; family violence,
+  isolated seniors, scams and language barriers were added. Names and descriptions live in `taxonomy.ts` and are
+  filled into the prompts, so changing the list there is enough.
+- **Already in Singapore**: `seed/known_tools.yaml` lists tools in use here. The model is shown the nearest ones and
+  names a match. A Singapore lab's prototype is not treated as already in use.
+- **Shares**: at least 30% of each run's pages and model calls (`TECHSCAN_TECH_SHARE`) and 10 of the 35 weekly
+  items go to technologies; places one kind cannot fill go to the other.
 
 ## 3. Overall architecture
 
@@ -303,7 +330,7 @@ With about 90 minutes a week, the queue must be small and every minute must coun
   | Approve or reject system proposals (sources, queries, categories) | 5–10 | 10 |
   | Skim Overview and edit the digest | — | 10 |
 
-- **What gets into the queue** (about 35 items a week):
+- **What gets into the queue** (about 35 items a week, 10 of them new technologies; the mix below applies to each kind):
   - ~60% top-scored new and updated initiatives;
   - ~25% items the model is least sure about (active learning: the labels that teach it most);
   - ~15% random sample of items it scored low (exploration, and a check that nothing good is being lost).

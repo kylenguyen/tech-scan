@@ -9,6 +9,70 @@ export const AREAS = {
   seniors_caregivers: "Seniors and caregivers",
   community_volunteering: "Community and volunteering",
 } as const;
+/** What an entry is: a programme running somewhere, or a technology matched against our problems. */
+export const KINDS = { initiative: "Initiative", technology: "New technology" } as const;
+export const TECH_AREAS = {
+  ai_assistants: "AI assistants and agents",
+  speech_translation: "Speech and translation AI",
+  health_mental: "Healthtech and mental health",
+  home_sensing_robots: "Smart homes, sensors and care robots",
+  assistive: "Assistive technology",
+  child_learning: "Child development and learning",
+  money_fintech: "Money and fintech",
+  safety: "Safety technology",
+  vr_simulation: "Virtual reality and simulation",
+  data_privacy: "Data sharing and privacy",
+} as const;
+/** Examples for the prompts. */
+export const TECH_AREA_NOTES: Record<keyof typeof TECH_AREAS, string> = {
+  ai_assistants: "drafting, summarising, form filling, finding the right scheme",
+  speech_translation: "live translation, voice interfaces, transcription",
+  health_mental: "digital therapy, postnatal and youth mental health, wearables",
+  home_sensing_robots: "fall detection, activity sensing, companion and care robots",
+  assistive: "smart glasses, sign language AI, communication aids, mobility aids",
+  child_learning: "early delay screening, speech therapy, learning tools",
+  money_fintech: "budgeting, savings, fair credit, scam protection",
+  safety: "detecting abuse, online harm and grooming, safety apps",
+  vr_simulation: "training simulations, practising conversations and skills",
+  data_privacy: "linking data safely, early warning, consent, synthetic data",
+};
+/** The problems new technologies are matched against, confirmed by the reviewer on 25 Dec 2026. */
+export const PROBLEMS = {
+  admin_time: "Staff time lost to administration",
+  early_needs: "Spotting needs early",
+  family_conflict: "Family conflict and divorce",
+  child_development: "Early childhood development",
+  low_income_progress: "Low-income families' progress",
+  disability_living: "Daily living with a disability",
+  disability_caregivers: "Support for caregivers of persons with disabilities",
+  staff_wellbeing: "Staff wellbeing",
+  family_violence: "Family violence",
+  isolated_seniors: "Isolated seniors",
+  scams: "Scams",
+  language_barriers: "Language barriers",
+} as const;
+/** What each problem means, for the prompts. */
+export const PROBLEM_NOTES: Record<keyof typeof PROBLEMS, string> = {
+  admin_time: "social service staff spend hours on case notes, forms, reports and searching for information",
+  early_needs: "families reach help only after a crisis; agencies want to notice risk and reach out sooner",
+  family_conflict: "couples and co-parents need help to resolve conflict, and children need support through divorce",
+  child_development: "delays in speech, learning or behaviour found late; parents and preschools need help to support young children",
+  low_income_progress: "families in rental housing or with unstable income need help with money, jobs, housing and children's schooling",
+  disability_living: "persons with disabilities want to communicate, move about, work and live independently",
+  disability_caregivers: "family caregivers are worn out and need respite, skills and coordination",
+  staff_wellbeing: "social workers, protection officers and care staff face stress, burnout and vicarious trauma",
+  family_violence: "abuse of partners, children or vulnerable adults is hidden; victims need safe ways to get help",
+  isolated_seniors: "older people living alone lack company and someone to notice when things go wrong",
+  scams: "seniors and low-income people lose money to scams",
+  language_barriers: "clients and staff do not share a language or dialect, or clients cannot read official material",
+};
+/** How far a technology has come. Anything earlier than a working prototype is not kept. */
+export const READINESS = {
+  prototype: "Working prototype",
+  tested: "Tested with users",
+  on_market: "On the market",
+  in_use: "In use elsewhere",
+} as const;
 export const PROFESSIONAL_TASKS = {
   case_management: "Case management",
   assessment_triage: "Assessment and triage",
@@ -90,6 +154,7 @@ export const REASON_CODES = {
   weak_evidence: "Weak evidence",
   poor_fit_sg: "Poor fit for Singapore",
   duplicate: "Duplicate",
+  too_early: "Too early",
   other: "Other",
 } as const;
 export const RISK_LEVELS = { low: "Low", medium: "Medium", high: "High" } as const;
@@ -115,6 +180,10 @@ export const DOC_STATUSES = [
   "extract_failed",
 ] as const;
 
+export type Kind = keyof typeof KINDS;
+export type TechArea = keyof typeof TECH_AREAS;
+export type Problem = keyof typeof PROBLEMS;
+export type Readiness = keyof typeof READINESS;
 export type Pillar = keyof typeof PILLARS;
 export type Area = keyof typeof AREAS;
 export type ProfessionalTask = keyof typeof PROFESSIONAL_TASKS;

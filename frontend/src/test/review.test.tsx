@@ -43,6 +43,27 @@ function renderReview() {
 }
 
 describe("Review page", () => {
+  it("shows how a new technology could help, marked as an AI suggestion", async () => {
+    const queue = queueOf(["pending", "done", "done"]);
+    queue.items[0].initiative = fixtures.summary({ ...fixtures.technology, id: 7 });
+    mockApi({
+      "GET /api/auth/me": json(fixtures.me),
+      "GET /api/meta": json(fixtures.meta),
+      "GET /api/review/queue": json(queue),
+      "GET /api/initiatives/7": json(fixtures.detail({ ...fixtures.technology, id: 7 })),
+    });
+
+    renderReview();
+
+    const idea = within(await screen.findByRole("region", { name: "How this could help us" }));
+    expect(idea.getByText(/Befriending services could offer it/)).toBeInTheDocument();
+    expect(idea.getByText("Isolated seniors")).toBeInTheDocument();
+    expect(idea.getByText("AI suggestion, not a fact from the source.")).toBeInTheDocument();
+    expect(screen.getByText("Problem fit")).toBeInTheDocument();
+    expect(screen.getByText(/· Tested with users$/)).toBeInTheDocument();
+    expect(screen.getAllByText("New technology")).toHaveLength(2);
+  });
+
   it("shows progress and the first pending item", async () => {
     const { calls } = mockApi({
       "GET /api/auth/me": json(fixtures.me),

@@ -87,7 +87,7 @@ export function useReviewKeys(handlers: ReviewKeyHandlers): void {
           current.onCancelReason();
           return;
         }
-        if (/^[1-7]$/.test(key)) {
+        if (/^[1-8]$/.test(key)) {
           const reason = current.meta?.reason_codes[Number(key) - 1];
           if (reason !== undefined) {
             event.preventDefault();

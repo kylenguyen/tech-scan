@@ -4,7 +4,7 @@
 }
 
 .overview-kpis {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .overview-grid {
@@ -21,6 +21,12 @@
 
 .overview-picks a:hover {
   text-decoration: underline;
+}
+
+.overview-pick-problems {
+  display: block;
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
 }
 
 .overview-updates {

@@ -21,6 +21,8 @@ const OPENALEX_URL = "https://api.openalex.org/works";
 const RETRY_WAITS_S = [15, 40];
 /** After this many failed queries in a row an engine is left alone for the rest of the run. */
 export const ENGINE_FAILURE_LIMIT = 4;
+/** Technology searches are broader, so only their best matches are read. */
+export const MAX_ITEMS_PER_TECH_QUERY = 10;
 
 type GdeltArticle = { url?: string; title?: string | null; seendate?: string | null };
 type GdeltResponse = { articles?: GdeltArticle[] };
@@ -194,7 +196,8 @@ export async function discoverQueries(
           continue;
         }
         failuresInARow.set(engine, 0);
-        for (const hit of hits.slice(0, maxItemsPerQuery)) {
+        const most = query.lane === "technology" ? Math.min(MAX_ITEMS_PER_TECH_QUERY, maxItemsPerQuery) : maxItemsPerQuery;
+        for (const hit of hits.slice(0, most)) {
           const url = normaliseUrl(hit.url);
           if (known.has(url)) continue;
           db.insert(documents)

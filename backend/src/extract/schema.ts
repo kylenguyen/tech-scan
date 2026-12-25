@@ -3,10 +3,13 @@ import {
   AREAS,
   ECOSYSTEM_MECHANISMS,
   EVIDENCE_LEVELS,
+  KINDS,
   PILLARS,
   PROFESSIONAL_TASKS,
+  READINESS,
   RISKS,
   STAGES,
+  TECH_AREAS,
   TECH_TYPES,
   codes,
 } from "../taxonomy.ts";
@@ -16,6 +19,7 @@ export const QUOTED_FIELDS = [
   "country",
   "implementing_org",
   "stage",
+  "readiness",
   "start_date",
   "scale",
   "funding",
@@ -41,6 +45,7 @@ const optText = z.preprocess((v) => (v === undefined ? null : v), z.string().nul
 const textList = z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(z.string()));
 
 export const EvidenceSchema = z.object({
+  kind: z.enum(codes(KINDS)).default("initiative"),
   initiative_name: z.string().min(2).max(300),
   country: z.preprocess((v) => {
     if (typeof v !== "string") return null;
@@ -62,6 +67,8 @@ export const EvidenceSchema = z.object({
         : [],
     z.array(z.enum(codes(TECH_TYPES))),
   ),
+  tech_areas: codeList(TECH_AREAS),
+  readiness: codeOrNull(READINESS),
   target_population: optText,
   problem_addressed: optText,
   what_it_does: z.string().min(10),
@@ -89,3 +96,29 @@ export const ExtractionOutputSchema = z.object({
 });
 
 export type ExtractionOutput = z.infer<typeof ExtractionOutputSchema>;
+
+const TechnologyOutputSchema = z.object({
+  technologies: z.array(z.record(z.string(), z.unknown())).max(3).default([]),
+});
+
+/** The reply to extract_tech_v1 as evidence, without technologies that are only concepts. */
+export function parseTechnologyOutput(data: unknown): { evidence: Evidence[]; tooEarly: number } {
+  const { technologies } = TechnologyOutputSchema.parse(data);
+  const built = technologies.filter((item) => item.readiness !== "concept");
+  const evidence = built.map((item) => {
+    const quotes = (item.supporting_quotes ?? {}) as Record<string, unknown>;
+    return EvidenceSchema.parse({
+      ...item,
+      kind: "technology",
+      initiative_name: item.name,
+      implementing_org: item.developer,
+      stage: null,
+      supporting_quotes: Object.fromEntries(
+        Object.entries(quotes)
+          .filter(([, quote]) => typeof quote === "string")
+          .map(([field, quote]) => [field === "name" ? "initiative_name" : field === "developer" ? "implementing_org" : field, quote]),
+      ),
+    });
+  });
+  return { evidence, tooEarly: technologies.length - built.length };
+}

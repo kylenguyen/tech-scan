@@ -64,6 +64,36 @@ describe("api read", () => {
     }
   });
 
+  it("filters new technologies and lists them apart on the overview", async () => {
+    addInitiative({ name: "Programme", pillars: ["A"], priority: 4 });
+    addInitiative({
+      name: "HomeSense",
+      kind: "technology",
+      pillars: ["A"],
+      tech_areas: ["home_sensing_robots"],
+      problems: ["isolated_seniors"],
+      readiness: "tested",
+      use_idea: "Offer it to seniors living alone.",
+      priority: 4.5,
+      first_seen_at: now,
+    });
+    const names = async (query: string) =>
+      (await get(`/api/initiatives${query}`)).json().items.map((item: { name: string }) => item.name);
+    expect(await names("")).toEqual(["HomeSense", "Programme"]);
+    expect(await names("?kind=technology")).toEqual(["HomeSense"]);
+    expect(await names("?kind=initiative")).toEqual(["Programme"]);
+    expect(await names("?problem=isolated_seniors&tech_area=home_sensing_robots")).toEqual(["HomeSense"]);
+    expect(await names("?problem=scams")).toEqual([]);
+    expect((await get("/api/initiatives?kind=nonsense")).statusCode).toBe(422);
+
+    const overview = (await get("/api/overview")).json();
+    expect(overview.kpis.new_technologies).toBe(1);
+    expect(overview.tech_picks).toHaveLength(1);
+    expect(overview.tech_picks[0]).toMatchObject({ kind: "technology", readiness: "tested", problems: ["isolated_seniors"] });
+    expect(overview.top_picks.every((pick: { kind: string }) => pick.kind === "initiative")).toBe(true);
+    expect(overview.new_by_pillar.at(-1).A).toBe(overview.kpis.new_this_week);
+  });
+
   it("returns meta", async () => {
     addInitiative({ name: "One", country: "SG" });
     addInitiative({ name: "Two", country: "GB" });
@@ -152,6 +182,7 @@ describe("api read", () => {
     expect(body.week_start).toBe("2026-12-21");
     expect(body.kpis).toEqual({
       new_this_week: 2,
+      new_technologies: 0,
       updates_this_week: 1,
       to_review: 3,
       review_minutes_left: 5,
