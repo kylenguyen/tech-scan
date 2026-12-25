@@ -14,6 +14,8 @@ Leave out:
 - industrial robots, scientific instruments, weapons, tools for shops, marketing or software developers, and general-purpose AI models with no described use for people;
 - opinion pieces, market forecasts, trend articles, policy, company funding news that does not say what the product does, surveys of attitudes, reviews of many studies, and basic research with no working system.
 
+Always include: a named product that social service agencies, councils, schools or care providers are reported to be using, for example in a survey of what they have adopted. This holds even when the page says little about how the product works. Its readiness is in_use, and what it is used for goes in what_it_does.
+
 Reply with one JSON object and nothing else:
 {"technologies": [ ...up to 3 technology objects... ]}
 Reply {"technologies": []} when the page describes none. Most pages describe none.
