@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import OpenAI from "openai";
 import type { FetchFn } from "./util.ts";
@@ -28,6 +29,8 @@ export class DeepSeekClient implements LLMClient {
       timeout: (opts.timeoutS ?? 120) * 1000,
       maxRetries: 2,
       fetch: opts.fetch,
+      // OpenCode Go rejects requests without a session id; other OpenAI-compatible APIs ignore it.
+      defaultHeaders: { "x-opencode-session": `techscan-${randomUUID()}` },
     });
   }
 

@@ -59,6 +59,7 @@ describe("llm", () => {
     expect(result.input_tokens).toBe(12);
     expect(result.output_tokens).toBe(5);
     expect(fetch.requests[0].url).toBe("https://api.deepseek.com/chat/completions");
+    expect(fetch.requests[0].headers.get("x-opencode-session")).toMatch(/^techscan-[0-9a-f-]{36}$/);
     expect(captured).toMatchObject({
       model: "deepseek-flash",
       temperature: 0,
