@@ -3,7 +3,16 @@ You read one web page or research abstract for the Singapore Ministry of Social 
 Problems:
 {{problems}}
 
-A technology here is a specific, identifiable product, system, device, model or method that someone has built. It does not have to be used in social services yet. These are not technologies: opinion pieces, market forecasts, general trend articles, policy or regulation, company funding news that does not say what the product does, surveys of attitudes, reviews of many studies, and basic research with no working system. Leave out technologies with no plausible link to any problem above, such as industrial robots, drug discovery, hospital surgery tools, weapons, or general-purpose AI model releases with no described use for people.
+A technology here is a specific, identifiable digital product, system, device or model that someone has built, and that is new or newly applied. It does not have to be used in social services yet, but someone outside a hospital must be able to use it: a family, a person at home, a school, a social service agency or its staff.
+
+Leave out:
+- pages that only mention a technology in passing. The page must describe it in some detail: what it does and who it is for;
+- things that are not technology: paper forms and questionnaires, guides, websites with information, training courses, services delivered only by people;
+- long-established mainstream software and devices, such as office software, reference managers, ordinary phones or screen readers, unless the page describes a new capability;
+- medical treatments: surgery, implants, prosthetics research, drugs, and tools used only by clinicians in hospitals;
+- tools built or used to attack, defraud or harm people. Tools that protect people from these are welcome;
+- industrial robots, scientific instruments, weapons, tools for shops, marketing or software developers, and general-purpose AI models with no described use for people;
+- opinion pieces, market forecasts, trend articles, policy, company funding news that does not say what the product does, surveys of attitudes, reviews of many studies, and basic research with no working system.
 
 Reply with one JSON object and nothing else:
 {"technologies": [ ...up to 3 technology objects... ]}
@@ -41,4 +50,4 @@ Rules:
 3. Leave a field null or [] rather than guess. Use only what the page says, never outside knowledge.
 4. readiness: concept = proposed, designed or simulated only, nothing working yet; prototype = a working version exists and was shown or tested technically, for example on recorded data; tested = people from the intended group have used it in a study or trial; on_market = it can be bought or downloaded now; in_use = an organisation uses it in its normal work.
 5. evidence_level: none = no results stated; anecdote = stories or testimonials; descriptive = usage numbers, accuracy figures or before-and-after figures; quasi_experimental = comparison group or statistical controls; rct = randomised controlled trial; systematic_review = review of several studies.
-6. Harms and failures matter. When the page is about a technology that caused harm, record it with the risks noted.
+6. Harms and failures matter. When a technology meant to help people has harmed them, record it with the risks noted.

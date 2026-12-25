@@ -60,6 +60,24 @@ const FEED = rssFeed([
 ]);
 
 describe("feed discovery", () => {
+  it("takes the newest items of a technology feed and leaves out old ones", async () => {
+    const xml = rssFeed([
+      { title: "Old", link: "https://example.org/old", date: "Sat, 03 Dec 2016 05:30:00 GMT" },
+      { title: "Older", link: "https://example.org/nov", date: "Sun, 01 Nov 2026 05:30:00 GMT" },
+      { title: "Newer", link: "https://example.org/dec", date: "Tue, 01 Dec 2026 05:30:00 GMT" },
+      { title: "Undated", link: "https://example.org/undated" },
+    ]);
+    const urls = async (lane: "initiative" | "technology", limit: number) => {
+      const db = testDb();
+      addSource(db, { lane });
+      await discoverFeeds(db, makeFetcher(feedHandler(xml)).fetcher, new Date("2026-12-24T06:00:00Z"), limit);
+      return db.select().from(documents).orderBy(asc(documents.id)).all().map((doc) => doc.url.split("/").at(-1));
+    };
+    expect(await urls("technology", 20)).toEqual(["dec", "nov", "undated"]);
+    expect(await urls("technology", 1)).toEqual(["dec"]);
+    expect(await urls("initiative", 20)).toEqual(["old", "nov", "dec", "undated"]);
+  });
+
   it("creates documents from a feed", async () => {
     const db = testDb();
     const now = new Date("2026-12-24T06:00:00Z");

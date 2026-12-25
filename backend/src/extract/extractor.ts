@@ -2,7 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { ZodError } from "zod";
 import type { Db } from "../db/index.ts";
 import { documents, extractions, llmCalls, sources } from "../db/schema.ts";
-import { documentsByLane, shareByLane } from "../lanes.ts";
+import { documentsByLane, MAX_TECH_AGE_DAYS, shareByLane } from "../lanes.ts";
 import { LLMError, loadPrompt, type LLMClient, type LLMResult } from "../llm.ts";
 import { renderPrompt } from "../prompts.ts";
 import type { Kind } from "../taxonomy.ts";
@@ -55,6 +55,11 @@ function userMessage(
     "Page text:",
     text,
   ].join("\n");
+}
+
+function tooOld(doc: typeof documents.$inferSelect): boolean {
+  if (doc.published_at === null || doc.fetched_at === null) return false;
+  return doc.fetched_at.getTime() - doc.published_at.getTime() > MAX_TECH_AGE_DAYS * 86_400_000;
 }
 
 function readers(): Record<Kind, Reader> {
@@ -125,7 +130,8 @@ export async function extractPending(
 
   const pending: (typeof documents.$inferSelect)[] = [];
   for (const doc of docs) {
-    const reason = prescreen(doc.title, doc.text ?? "", doc.language);
+    const old = laneById.get(doc.id) === "technology" && tooOld(doc);
+    const reason = old ? "Published more than a year ago" : prescreen(doc.title, doc.text ?? "", doc.language);
     if (reason !== null) {
       db.transaction((tx) => {
         tx.update(documents)

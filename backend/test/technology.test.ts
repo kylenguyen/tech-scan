@@ -142,6 +142,20 @@ describe("technology extraction", () => {
     expect(doc.status_detail).toBe("No quote shows a working prototype");
   });
 
+  it("skips technology pages more than a year old, but not old programme pages", async () => {
+    const db = testDb();
+    const published = { published_at: new Date("2016-12-03T00:00:00Z") };
+    const old = addDoc(db, addSource(db, "technology"), published);
+    addDoc(db, addSource(db, "initiative"), published);
+    const llm = new FakeLLM([{ initiatives: [] }]);
+    await extractPending(db, llm, { limit: 10, concurrency: 1, techShare: 0.3 });
+    expect(llm.calls).toHaveLength(1);
+    expect(db.select().from(documents).where(eq(documents.id, old)).get()).toMatchObject({
+      status: "rejected",
+      status_detail: "Published more than a year ago",
+    });
+  });
+
   it("keeps using the initiative prompt for other pages", async () => {
     const db = testDb();
     addDoc(db, addSource(db, "initiative"));

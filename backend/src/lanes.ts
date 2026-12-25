@@ -3,6 +3,9 @@ import type { Db } from "./db/index.ts";
 import { documents, queries, sources } from "./db/schema.ts";
 import type { Kind } from "./taxonomy.ts";
 
+/** Some technology feeds list articles years old; those are no longer news. */
+export const MAX_TECH_AGE_DAYS = 365;
+
 /** The lane a document came through: that of its source or query, else "initiative". */
 const laneOf = sql<Kind>`coalesce(${sources.lane}, ${queries.lane}, 'initiative')`;
 
