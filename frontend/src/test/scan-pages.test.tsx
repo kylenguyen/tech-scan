@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import SourcesPage from "../pages/SourcesPage";
 import TechnologiesPage from "../pages/TechnologiesPage";
@@ -40,8 +41,8 @@ describe("Scan pages", () => {
     const rows = within(table).getAllByRole("row");
     expect(within(rows[0]).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
       "Technology",
+      "Overall stage",
       "Field",
-      "Stage",
       "Link to MSF",
       "Publications",
       "Latest",
@@ -59,7 +60,12 @@ describe("Scan pages", () => {
       "/technologies/4",
     );
     expect(newest.getByText("New")).toHaveClass("ts-chip");
-    expect(newest.getByText("5 Jan 2027")).toBeInTheDocument();
+    expect(newest.getByText("Prototype")).toHaveClass("ts-cell-lead");
+    expect(newest.getByText("Networks")).toHaveAttribute("data-label", "Field");
+    const latest = newest.getByText("5 Jan 2027");
+    expect(latest).toBeInTheDocument();
+    expect(latest).toHaveClass("scan-date");
+    expect(latest).toHaveAttribute("data-label", "Latest");
 
     const zeta = within(rows[4]);
     expect(zeta.getByText("Not labelled yet")).toBeInTheDocument();
@@ -106,14 +112,17 @@ describe("Scan pages", () => {
     expect(within(table).queryByText("Mesh radio")).not.toBeInTheDocument();
     expect(within(table).getByText("Quantum networking")).toBeInTheDocument();
     expect(within(table).getByText("Quantum sensors")).toBeInTheDocument();
+    expect(screen.getByText("2 of 3 followed")).toBeInTheDocument();
 
     await user.selectOptions(select, "");
     expect(within(table).getByText("Mesh radio")).toBeInTheDocument();
     expect(within(table).getAllByRole("row")).toHaveLength(4);
+    expect(screen.getByText("3 followed")).toBeInTheDocument();
 
     await user.selectOptions(select, "Networks");
     expect(within(table).queryByText("Quantum networking")).not.toBeInTheDocument();
     expect(within(table).getByText("Mesh radio")).toBeInTheDocument();
+    expect(screen.getByText("1 of 3 followed")).toBeInTheDocument();
   });
 
   it("shows a technology with its publications", async () => {
@@ -146,16 +155,18 @@ describe("Scan pages", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Quantum networking" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All technologies" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to technologies" })).toHaveAttribute(
       "href",
       "/technologies",
     );
     expect(screen.getByText("Secure links between quantum computers.")).toBeInTheDocument();
     expect(
-      screen.getByText("Field: Quantum · Stage: Prototype · Link to MSF: Possible"),
+      screen.getByText(
+        "Technology's overall stage: Prototype · Field: Quantum · Link to MSF: Possible",
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 2, name: "Publications (3)" }),
+      screen.getByRole("heading", { level: 2, name: "Checked publications (1)" }),
     ).toBeInTheDocument();
 
     const titleLink = screen.getByRole("link", { name: "Quantum link trial in the city" });
@@ -169,12 +180,17 @@ describe("Scan pages", () => {
       screen.getByText("Example Journal · United Kingdom · 3 Jan 2027"),
     ).toBeInTheDocument();
     expect(screen.getByText("A trial of a short quantum link.")).toBeInTheDocument();
-    expect(screen.getByText("Score 72 of 100")).toBeInTheDocument();
+    expect(screen.getByText("Needs a direct line of sight.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Stage in this publication: Trial · Score 72 of 100"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "On the list of 4 Jan 2027" })).toHaveAttribute(
       "href",
-      "/?week=2027-01-04",
+      "/?week=2027-01-04#entry-42",
     );
-    expect(screen.getByText("Showing the latest 100.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Showing 1 of 3: the checked ones, then the latest."),
+    ).toBeInTheDocument();
   });
 
   it("says which publications were not checked", async () => {
@@ -214,10 +230,24 @@ describe("Scan pages", () => {
       path: "/technologies/:id",
     });
 
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Checked publications (2)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Not checked (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The scan has not compared these with their own pages, so read the original before you rely on one.",
+      ),
+    ).toBeInTheDocument();
+
     const notChecked = (
       await screen.findByRole("link", { name: "Not checked story" })
     ).closest("article") as HTMLElement;
-    expect(within(notChecked).getByText("Not checked against its page")).toBeInTheDocument();
+    expect(notChecked).toHaveClass("scan-publication--unchecked");
+    expect(within(notChecked).queryByText("Checked")).not.toBeInTheDocument();
+    expect(within(notChecked).queryByText(/Main limit:/)).not.toBeInTheDocument();
     expect(within(notChecked).getByText("Example Journal")).toBeInTheDocument();
     expect(within(notChecked).queryByText(/^In English:/)).not.toBeInTheDocument();
     expect(within(notChecked).queryByText(/United Kingdom/)).not.toBeInTheDocument();
@@ -226,9 +256,9 @@ describe("Scan pages", () => {
     const checkedNotListed = screen
       .getByRole("link", { name: "Checked but not listed" })
       .closest("article") as HTMLElement;
-    expect(
-      within(checkedNotListed).queryByText("Not checked against its page"),
-    ).not.toBeInTheDocument();
+    expect(checkedNotListed).toHaveClass("ts-card", "scan-publication");
+    expect(within(checkedNotListed).getByText("Checked")).toBeInTheDocument();
+    expect(within(checkedNotListed).getByText("Main limit:")).toBeInTheDocument();
     expect(within(checkedNotListed).queryByText(/^On the list of/)).not.toBeInTheDocument();
 
     const listed = screen
@@ -236,14 +266,16 @@ describe("Scan pages", () => {
       .closest("article") as HTMLElement;
     expect(
       within(listed).getByRole("link", { name: "On the list of 4 Jan 2027" }),
-    ).toHaveAttribute("href", "/?week=2027-01-04");
+    ).toHaveAttribute("href", "/?week=2027-01-04#entry-3");
     expect(screen.getByText("Not described yet")).toBeInTheDocument();
     expect(
-      screen.getByText("Field: Networks · Stage: Prototype · Link to MSF: Not labelled yet"),
+      screen.getByText(
+        "Technology's overall stage: Prototype · Field: Networks · Link to MSF: Not labelled yet",
+      ),
     ).toBeInTheDocument();
   });
 
-  it("shows the server's message for an unknown technology", async () => {
+  it("offers another page for an unknown technology", async () => {
     mock({
       "GET /api/technologies/999": json({ detail: "Technology not found" }, 404),
     });
@@ -253,7 +285,169 @@ describe("Scan pages", () => {
       path: "/technologies/:id",
     });
 
-    expect(await screen.findByText("Technology not found")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Tech Scan does not follow that technology."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See all technologies" })).toHaveAttribute(
+      "href",
+      "/technologies",
+    );
+    expect(screen.getByRole("link", { name: "Back to technologies" })).toHaveAttribute(
+      "href",
+      "/technologies",
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Technology" })).toBeInTheDocument();
+  });
+
+  it("finds a technology by words in its description", async () => {
+    const user = userEvent.setup();
+    mock({
+      "GET /api/technologies": json({
+        technologies: [
+          technologyRow({
+            id: 1,
+            name: "Post-quantum cryptography",
+            description:
+              "Encryption built on maths that quantum computers are not expected to break.",
+            latest_at: "2027-01-03T09:00:00Z",
+          }),
+          technologyRow({
+            id: 2,
+            name: "Mesh radio",
+            description: "Handheld radios that pass messages between people.",
+            latest_at: "2027-01-02T09:00:00Z",
+          }),
+        ],
+      }),
+    });
+
+    renderWithProviders(<TechnologiesPage />, { route: "/technologies" });
+
+    await screen.findByRole("table");
+    expect(screen.getByText("2 followed")).toBeInTheDocument();
+
+    const search = screen.getByLabelText("Find a technology");
+    await user.type(search, "post-quantum encryption");
+    const filtered = screen.getByRole("table");
+    expect(within(filtered).getByText("Post-quantum cryptography")).toBeInTheDocument();
+    expect(within(filtered).queryByText("Mesh radio")).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 followed")).toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "zzz");
+    expect(screen.getByText("No technology matches.")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("keeps the chosen field on the way back", async () => {
+    const user = userEvent.setup();
+    mock({
+      "GET /api/technologies": json({
+        technologies: [
+          technologyRow({
+            id: 3,
+            name: "Quantum networking",
+            field: "Quantum",
+            latest_at: "2027-01-03T09:00:00Z",
+          }),
+          technologyRow({
+            id: 4,
+            name: "Quantum sensors",
+            field: "Quantum",
+            latest_at: "2027-01-02T09:00:00Z",
+          }),
+          technologyRow({
+            id: 5,
+            name: "Mesh radio",
+            field: "Networks",
+            latest_at: "2027-01-01T09:00:00Z",
+          }),
+        ],
+      }),
+      "GET /api/technologies/3": json(
+        technologyDetail({
+          id: 3,
+          name: "Quantum networking",
+          field: "Quantum",
+        }),
+      ),
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/technologies" element={<TechnologiesPage />} />
+        <Route path="/technologies/:id" element={<TechnologyPage />} />
+      </Routes>,
+      { route: "/technologies?field=Quantum" },
+    );
+
+    await screen.findByRole("table");
+    expect(screen.getByLabelText("Field")).toHaveValue("Quantum");
+
+    await user.click(screen.getByRole("link", { name: "Quantum networking" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Quantum networking" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Back to technologies" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Technologies" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Field")).toHaveValue("Quantum");
+  });
+
+  it("puts checked publications first, with their limits", async () => {
+    const base = technologyDetail().items[0];
+    const unchecked = {
+      ...base,
+      id: 43,
+      title: "Unchecked story",
+      checked: false,
+      listed_week: null,
+    };
+    const checked = { ...base };
+    mock({
+      "GET /api/technologies/3": json(
+        technologyDetail({
+          publications: 2,
+          items: [unchecked, checked],
+        }),
+      ),
+    });
+
+    renderWithProviders(<TechnologyPage />, {
+      route: "/technologies/3",
+      path: "/technologies/:id",
+    });
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Checked publications (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Not checked (1)" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Needs a direct line of sight.")).toHaveLength(1);
+
+    const articles = screen.getAllByRole("article");
+    expect(
+      articles.map((article) => within(article).getByRole("heading", { level: 3 }).textContent),
+    ).toEqual(["Quantum link trial in the city", "Unchecked story"]);
+
+    const checkedArticle = screen
+      .getByRole("link", { name: "Quantum link trial in the city" })
+      .closest("article") as HTMLElement;
+    expect(within(checkedArticle).getByText("Checked")).toBeInTheDocument();
+    expect(
+      within(checkedArticle).getByText("Stage in this publication: Trial · Score 72 of 100"),
+    ).toBeInTheDocument();
+    expect(
+      within(checkedArticle).getByRole("link", { name: "On the list of 4 Jan 2027" }),
+    ).toHaveAttribute("href", "/?week=2027-01-04#entry-42");
+
+    const uncheckedArticle = screen
+      .getByRole("link", { name: "Unchecked story" })
+      .closest("article") as HTMLElement;
+    expect(within(uncheckedArticle).queryByText(/Main limit:/)).not.toBeInTheDocument();
   });
 
   it("lists sources and why one failed", async () => {

@@ -65,8 +65,10 @@ export type TechnologyPublication = {
   publisher: string;
   country: string | null;
   published_at: string | null;
+  stage: string | null;
   score: number;
   summary: string;
+  main_limit: string | null;
   checked: boolean;
   listed_week: string | null;
 };
