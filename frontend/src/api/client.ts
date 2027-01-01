@@ -12,6 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Tries a failed request once more, but never one the server refused (4xx). */
+export function shouldRetry(failures: number, error: unknown): boolean {
+  return failures < 1 && !(error instanceof ApiError && error.status < 500);
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},

@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { shouldRetry } from "./api/client";
 import { AuthProvider, RequireAuth } from "./auth";
 import { AppShell } from "./components/AppShell";
 import LoginPage from "./pages/LoginPage";
@@ -10,7 +11,9 @@ import TechnologyPage from "./pages/TechnologyPage";
 import WeeklyListPage from "./pages/WeeklyListPage";
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000 } },
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: shouldRetry, retryDelay: 500 },
+  },
 });
 
 export function AppRoutes(): JSX.Element {
@@ -37,7 +40,7 @@ export function AppRoutes(): JSX.Element {
 export default function App(): JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter useTransitions={false}>
         <AuthProvider>
           <AppRoutes />
         </AuthProvider>

@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { api, ApiError } from "../api/client";
+import { api, ApiError, shouldRetry } from "../api/client";
 import { useAuth } from "../auth";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
 
@@ -81,5 +81,12 @@ describe("api client and auth", () => {
       (call) => call.method === "POST" && call.url === "/api/auth/login",
     );
     expect(loginCall?.body).toEqual({ username: "kyle", password: "pw" });
+  });
+
+  it("tries a failed request once more, but not a refused one", () => {
+    expect(shouldRetry(0, new TypeError("x"))).toBe(true);
+    expect(shouldRetry(0, new ApiError(503, "x"))).toBe(true);
+    expect(shouldRetry(1, new TypeError("x"))).toBe(false);
+    expect(shouldRetry(0, new ApiError(404, "x"))).toBe(false);
   });
 });

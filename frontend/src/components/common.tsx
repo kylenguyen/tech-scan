@@ -1,5 +1,15 @@
+import { useEffect } from "react";
 import type { JSX } from "react";
-import { SgdsAlert, SgdsSkeleton } from "@govtechsg/sgds-web-component/react";
+import { SgdsSkeleton } from "@govtechsg/sgds-web-component/react";
+import { Link } from "react-router-dom";
+import { ApiError } from "../api/client";
+import { Button, Notice } from "./ui";
+
+export function usePageTitle(title: string): void {
+  useEffect(() => {
+    document.title = `${title} · Tech Scan`;
+  }, [title]);
+}
 
 export function countryName(code: string | null): string {
   if (code === null) return "Country not stated";
@@ -25,17 +35,63 @@ export function formatDate(iso: string | null): string {
 export function LoadingState(): JSX.Element {
   return (
     <div className="ts-loading" aria-busy="true">
-      <span className="visually-hidden">Loading</span>
-      <SgdsSkeleton rows={3} sheen />
+      <p className="ts-muted">Loading…</p>
+      <SgdsSkeleton rows={4} height="160px" sheen />
     </div>
   );
 }
 
-export function ErrorState(props: { error: unknown }): JSX.Element {
-  const message = props.error instanceof Error ? props.error.message : "Something went wrong";
+export function errorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status >= 500) {
+      return "Something went wrong in Tech Scan. It was not caused by anything you did.";
+    }
+    return error.message;
+  }
+  return "Tech Scan cannot be reached. Check your connection.";
+}
+
+export function ErrorState(props: { error: unknown; onRetry?: () => void }): JSX.Element {
   return (
-    <SgdsAlert variant="danger" show>
-      {message}
-    </SgdsAlert>
+    <Notice variant="error">
+      <p>{errorText(props.error)}</p>
+      {props.onRetry !== undefined ? (
+        <p className="ts-notice-actions">
+          <Button onClick={props.onRetry}>Try again</Button>
+        </p>
+      ) : null}
+    </Notice>
+  );
+}
+
+export function QueryState(props: {
+  query: { error: unknown; isFetching: boolean; refetch: () => unknown };
+  notFound?: { message: string; to: string; label: string };
+}): JSX.Element {
+  const { query, notFound } = props;
+  if (query.error === null || query.isFetching) {
+    return <LoadingState />;
+  }
+  if (
+    notFound !== undefined &&
+    query.error instanceof ApiError &&
+    (query.error.status === 404 || query.error.status === 422)
+  ) {
+    return (
+      <Notice>
+        <p>{notFound.message}</p>
+        <p className="ts-notice-actions">
+          <Link to={notFound.to}>{notFound.label}</Link>
+        </p>
+      </Notice>
+    );
+  }
+  return (
+    <ErrorState
+      error={query.error}
+      onRetry={() => {
+        void query.refetch();
+      }}
+    />
   );
 }

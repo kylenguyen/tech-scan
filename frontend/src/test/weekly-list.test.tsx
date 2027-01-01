@@ -248,6 +248,10 @@ describe("Weekly list page", () => {
 
     renderWithProviders(<WeeklyListPage />, { route: "/" });
 
-    expect(await screen.findByText("Server broke")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Something went wrong in Tech Scan. It was not caused by anything you did.",
+      ),
+    ).toBeInTheDocument();
   });
 });
