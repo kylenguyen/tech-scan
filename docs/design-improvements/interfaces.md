@@ -117,8 +117,7 @@ Main limit: <main_limit, or "none found on its page">
 
 ## CSS
 
-The finished stylesheets are in [references](references/), already tried in a browser. The tasks copy each one over the file
-of the same name, so the markup must use these class names.
+The markup must use these class names, which the stylesheets in `frontend/src` define.
 
 | File | Classes |
 |---|---|

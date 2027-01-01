@@ -1,6 +1,6 @@
 # Tech Scan: design improvement PRD
 
-- Status: Draft
+- Status: A1 to A7 done and live since 2 Jan 2027; the ideas are still proposed
 - Checked: commit `b462aa0`, light mode, at 320, 375, 768 and 1440 px wide, in Chromium driven by Playwright, with made-up data. To repeat it, see [walkthrough](walkthrough/README.md).
 
 ## Problem
@@ -60,13 +60,13 @@ Must not change: one list a week in score order; the publisher's own title as th
 
 | Id | Area | Goal | Impact | Size | Needs first | Status |
 |---|---|---|---|---|---|---|
-| A1 | One visual system | G1, G3 | Medium | L | - | Proposed |
-| A2 | Reading the weekly list | G1 | High | S | A1 | Proposed |
-| A3 | Passing a publication on | G1 | High | S | - | Proposed |
-| A4 | Finding where a technology stands | G2 | High | M | A1 | Proposed |
-| A5 | Knowing whether the sources work | G3 | High | S | A1 | Proposed |
-| A6 | Phone and keyboard | G3, G4 | High | M | A1 | Proposed |
-| A7 | Waiting, errors and moving around | G4 | High | M | - | Proposed |
+| A1 | One visual system | G1, G3 | Medium | L | - | Done |
+| A2 | Reading the weekly list | G1 | High | S | A1 | Done |
+| A3 | Passing a publication on | G1 | High | S | - | Done |
+| A4 | Finding where a technology stands | G2 | High | M | A1 | Done |
+| A5 | Knowing whether the sources work | G3 | High | S | A1 | Done |
+| A6 | Phone and keyboard | G3, G4 | High | M | A1 | Done |
+| A7 | Waiting, errors and moving around | G4 | High | M | - | Done |
 
 ### A1. One visual system
 

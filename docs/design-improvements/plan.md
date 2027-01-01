@@ -621,4 +621,4 @@ User journeys:
 
 - T7, T8 and T9 run together and share `frontend/src/api/types.ts`, `frontend/src/test/scan-fixtures.ts` and `frontend/src/test/scan-pages.test.tsx` in pairs, in different places. A rebase conflict only costs a rerun.
 - Until T1 and T7 have both landed, the built app doesn't work against its own API. Only the journeys need both.
-- `docs/design-improvements/references/` holds copies of four stylesheets. Delete the folder once the branch is merged.
+- The four stylesheets that tasks copy from `docs/design-improvements/references/` were deleted after the merge. They are in git at `d99c663`.
