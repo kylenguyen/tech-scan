@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { dbPath, loadSettings, snapshotDir } from "../src/config.ts";
+import { dbPath, loadSettings } from "../src/config.ts";
 import { closeDb, openDb } from "../src/db/index.ts";
 import { mapLimit } from "../src/util.ts";
 import { fakeFetch, tempDir } from "./helpers.ts";
@@ -30,7 +30,6 @@ describe("config and database", () => {
     expect(settings.maxFetchPerRun).toBe(10);
     expect(settings.cookieSecure).toBe(true);
     expect(dbPath(settings)).toBe(join(dir, "techscan.db"));
-    expect(snapshotDir(settings)).toBe(join(dir, "snapshots"));
     expect(() => loadSettings({ TECHSCAN_MAX_FETCH_PER_RUN: "x" })).toThrow();
   });
 

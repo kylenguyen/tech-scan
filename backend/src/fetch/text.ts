@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import { extractText, getDocumentProxy } from "unpdf";
@@ -61,8 +60,4 @@ export function normaliseUrl(url: string): string {
     parsed.pathname = parsed.pathname.slice(0, -1);
   }
   return parsed.href;
-}
-
-export function contentHash(text: string): string {
-  return createHash("sha256").update(text.split(/\s+/).filter(Boolean).join(" "), "utf8").digest("hex");
 }

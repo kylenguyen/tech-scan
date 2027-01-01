@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { like, sql } from "drizzle-orm";
 import { initDb } from "../src/db/index.ts";
 import { documents, initiatives, queueItems } from "../src/db/schema.ts";
-import { LABEL_KEYS, LABELS, READINESS, codes } from "../src/taxonomy.ts";
+import { STAGES, codes } from "../src/taxonomy.ts";
 import { testDb } from "./helpers.ts";
 
 describe("models", () => {
@@ -96,7 +96,6 @@ describe("models", () => {
   });
 
   it("lists codes in order", () => {
-    expect(codes(READINESS)).toEqual(["prototype", "tested", "on_market", "in_use"]);
-    expect(Object.keys(LABEL_KEYS)).toEqual(Object.keys(LABELS));
+    expect(codes(STAGES)).toEqual(["lab", "prototype", "trial", "early_use", "standard"]);
   });
 });

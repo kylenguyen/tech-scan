@@ -41,7 +41,3 @@ export function loadSettings(env: NodeJS.ProcessEnv = process.env, overrides: Pa
 export function dbPath(settings: Settings): string {
   return settings.databasePath ?? join(settings.dataDir, "techscan.db");
 }
-
-export function snapshotDir(settings: Settings): string {
-  return join(settings.dataDir, "snapshots");
-}

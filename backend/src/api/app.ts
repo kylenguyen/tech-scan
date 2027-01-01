@@ -7,8 +7,6 @@ import type { Settings } from "../config.ts";
 import { utcnow, type Db } from "../db/index.ts";
 import { HttpError, type AppContext } from "./deps.ts";
 import { registerAuthRoutes } from "./routes-auth.ts";
-import { registerReadRoutes } from "./routes-read.ts";
-import { registerReviewRoutes } from "./routes-review.ts";
 import { registerScanRoutes } from "./routes-scan.ts";
 
 export async function createApp(settings: Settings, db: Db, nowFn: () => Date = utcnow): Promise<FastifyInstance> {
@@ -31,8 +29,6 @@ export async function createApp(settings: Settings, db: Db, nowFn: () => Date = 
 
   const ctx: AppContext = { settings, db, nowFn };
   registerAuthRoutes(app, ctx);
-  registerReadRoutes(app, ctx);
-  registerReviewRoutes(app, ctx);
   registerScanRoutes(app, ctx);
 
   const staticDir = settings.staticDir;

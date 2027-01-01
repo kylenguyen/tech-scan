@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { createApp } from "../src/api/app.ts";
-import { requireReviewer } from "../src/api/deps.ts";
 import { createUser } from "../src/auth.ts";
 import type { Settings } from "../src/config.ts";
 import type { Db } from "../src/db/index.ts";
@@ -96,34 +95,6 @@ describe("api auth", () => {
     now = new Date(NOW.getTime() + 31 * 86_400_000);
     const me = await app.inject({ method: "GET", url: "/api/auth/me", cookies: { ts_session: token } });
     expect(me.statusCode).toBe(401);
-  });
-
-  it("requires a reviewer", async () => {
-    const ctx = { settings, db, nowFn: () => now };
-    app.get("/api/test-reviewer", async (req) => {
-      requireReviewer(ctx, req);
-      return { ok: true };
-    });
-
-    const viewerLogin = await login("vera");
-    const viewerToken = viewerLogin.cookies.find((c) => c.name === "ts_session")!.value;
-    const denied = await app.inject({
-      method: "GET",
-      url: "/api/test-reviewer",
-      cookies: { ts_session: viewerToken },
-    });
-    expect(denied.statusCode).toBe(403);
-    expect(denied.json()).toEqual({ detail: "Reviewer role required" });
-
-    const reviewerLogin = await login("kyle");
-    const reviewerToken = reviewerLogin.cookies.find((c) => c.name === "ts_session")!.value;
-    const allowed = await app.inject({
-      method: "GET",
-      url: "/api/test-reviewer",
-      cookies: { ts_session: reviewerToken },
-    });
-    expect(allowed.statusCode).toBe(200);
-    expect(allowed.json()).toEqual({ ok: true });
   });
 });
 

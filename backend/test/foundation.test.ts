@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { iso } from "../src/api/schemas.ts";
+import { quoteFound } from "../src/quotes.ts";
 import { FIELDS, STAGES, codeNamed } from "../src/taxonomy.ts";
 import { textKey, technologyKey } from "../src/util.ts";
+import { weekStartFor, weekStartUtc } from "../src/week.ts";
 import { listEntries, publications, publishers } from "../src/db/schema.ts";
 import { testDb } from "./helpers.ts";
 
@@ -20,6 +23,32 @@ describe("foundation", () => {
     expect(codeNamed(STAGES, "standard or rule")).toBe("standard");
     expect(codeNamed(STAGES, "unknown")).toBeNull();
     expect(codeNamed(STAGES, null)).toBeNull();
+  });
+
+  it("starts the week on Monday in Singapore", () => {
+    expect(weekStartFor(new Date("2026-12-20T17:00:00Z"), "Asia/Singapore")).toBe("2026-12-21");
+    expect(weekStartFor(new Date("2026-12-20T15:00:00Z"), "Asia/Singapore")).toBe("2026-12-14");
+    expect(weekStartUtc("2026-12-21", "Asia/Singapore").toISOString()).toBe("2026-12-20T16:00:00.000Z");
+  });
+
+  it("finds quotes despite small differences", () => {
+    expect(quoteFound("“care robots”", 'The team says "care robots" are safer now.')).toBe(true);
+    expect(
+      quoteFound(
+        "Support families  through early childhood care",
+        "WE SUPPORT FAMILIES THROUGH EARLY CHILDHOOD CARE in Singapore.",
+      ),
+    ).toBe(true);
+    const longQuote = "This initiative supports families with a mobile app every single day nationwide";
+    const changed = longQuote.replace("nationwide", "nationvide");
+    expect(quoteFound(changed, `Introduction. ${longQuote}. More text.`)).toBe(true);
+    expect(quoteFound("An unrelated sentence about quantum computing", "Support families through early childhood care in Singapore.")).toBe(false);
+    expect(quoteFound("abc", "abc is here")).toBe(false);
+  });
+
+  it("formats times without milliseconds", () => {
+    expect(iso(new Date(Date.UTC(2026, 11, 21, 3, 0, 0, 123)))).toBe("2026-12-21T03:00:00Z");
+    expect(iso(null)).toBeNull();
   });
 
   it("fills publication defaults", () => {

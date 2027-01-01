@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentHash, htmlToText, normaliseUrl, pdfToText } from "../src/fetch/text.ts";
+import { htmlToText, normaliseUrl, pdfToText } from "../src/fetch/text.ts";
 
 const SAMPLE_HTML =
   "<html><head><title>Proactive benefits pilot</title>" +
@@ -58,11 +58,5 @@ describe("text extraction", () => {
     );
     expect(normaliseUrl("https://example.org/")).toBe("https://example.org/");
     expect(normaliseUrl("https://x.org/p?gclid=1&q=2&fbclid=3")).toBe("https://x.org/p?q=2");
-  });
-
-  it("hashes text ignoring whitespace", () => {
-    const hash = contentHash("a  b\n c");
-    expect(hash).toBe(contentHash("a b c"));
-    expect(hash).toMatch(/^[0-9a-f]{64}$/);
   });
 });

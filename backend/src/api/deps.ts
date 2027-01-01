@@ -24,12 +24,6 @@ export function currentUser(ctx: AppContext, req: FastifyRequest): User {
   return user;
 }
 
-export function requireReviewer(ctx: AppContext, req: FastifyRequest): User {
-  const user = currentUser(ctx, req);
-  if (user.role !== "reviewer") throw new HttpError(403, "Reviewer role required");
-  return user;
-}
-
 export function parseOr422<S extends z.ZodType>(schema: S, value: unknown): z.infer<S> {
   const result = schema.safeParse(value);
   if (result.success) return result.data;

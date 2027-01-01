@@ -2,7 +2,7 @@
   "name": "techscan",
   "private": true,
   "version": "0.1.0",
-  "description": "Horizon scanner for social and family technology",
+  "description": "Weekly scan of emerging technologies",
   "type": "module",
   "engines": { "node": ">=26" },
   "scripts": {
@@ -14,7 +14,6 @@
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^11.0.0",
-    "@huggingface/transformers": "^4.3.2",
     "@mozilla/readability": "^0.6.0",
     "better-sqlite3": "^13.2.0",
     "commander": "^15.1.0",
