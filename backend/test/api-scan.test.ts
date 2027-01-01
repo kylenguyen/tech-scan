@@ -119,7 +119,96 @@ describe("api scan", () => {
   it("returns an empty list before the first scan", async () => {
     const res = await get("/api/list");
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ week_start: null, weeks: [], entries: [], last_scan: null });
+    expect(res.json()).toEqual({
+      week_start: null,
+      weeks: [],
+      this_week: { week_start: "2027-01-04", status: "not_scanned" },
+      sources: { total: 0, failed: 0 },
+      entries: [],
+      last_scan: null,
+    });
+  });
+
+  it("says why this week has no list", async () => {
+    const tech = addTechnology("Quantum networks");
+    const earlier = addPublication({
+      title: "Earlier entry",
+      url: "https://example.org/earlier",
+      technology_id: tech.id,
+      status: "sorted",
+      field: "quantum",
+      stage: "prototype",
+    });
+    addEntry("2026-12-28", 1, earlier.id);
+
+    const thisWeek = async () => {
+      const res = await get("/api/list");
+      expect(res.statusCode).toBe(200);
+      return res.json().this_week;
+    };
+
+    expect(await thisWeek()).toEqual({ week_start: "2027-01-04", status: "not_scanned" });
+
+    db.insert(runs)
+      .values({
+        started_at: new Date("2027-01-03T15:00:00Z"),
+        finished_at: new Date("2027-01-03T15:05:00Z"),
+        status: "failed",
+        stats: {},
+      })
+      .run();
+    expect(await thisWeek()).toEqual({ week_start: "2027-01-04", status: "not_scanned" });
+
+    for (const [runStatus, expected] of [
+      ["running", "running"],
+      ["failed", "failed"],
+      ["success", "nothing_passed"],
+    ] as const) {
+      db.insert(runs)
+        .values({
+          started_at: new Date("2027-01-05T01:00:00Z"),
+          finished_at: runStatus === "running" ? null : new Date("2027-01-05T02:00:00Z"),
+          status: runStatus,
+          stats: {},
+        })
+        .run();
+      expect(await thisWeek()).toEqual({ week_start: "2027-01-04", status: expected });
+    }
+
+    const current = addPublication({
+      title: "Current entry",
+      url: "https://example.org/current",
+      technology_id: tech.id,
+      status: "sorted",
+      field: "quantum",
+      stage: "prototype",
+    });
+    addEntry("2027-01-04", 1, current.id);
+    expect(await thisWeek()).toEqual({ week_start: "2027-01-04", status: "listed" });
+  });
+
+  it("counts failed sources as the sources page does", async () => {
+    const recent = new Date("2027-01-05T04:00:00Z");
+    const broken = addPublisher({ name: "Broken Source", type: "media" });
+    addFeed(broken.id, { last_error: "HTTP 503", last_polled_at: recent });
+    addFeed(broken.id, { last_error: "Timeout", last_polled_at: null });
+
+    const working = addPublisher({ name: "Working Source", type: "journal" });
+    addFeed(working.id, { last_polled_at: recent, last_new_at: recent });
+
+    const list = await get("/api/list");
+    expect(list.statusCode).toBe(200);
+    expect(list.json().sources).toEqual({ total: 2, failed: 1 });
+
+    const sources = await get("/api/sources");
+    expect(sources.statusCode).toBe(200);
+    expect(sources.json().sources).toHaveLength(2);
+    expect(
+      sources
+        .json()
+        .sources.filter((source: { status: string }) => source.status === "failed")
+        .map((source: { id: number }) => source.id),
+    ).toEqual([broken.id]);
   });
 
   it("returns the latest list and any earlier one", async () => {
@@ -168,8 +257,6 @@ describe("api scan", () => {
       status: "running",
       started_at: "2027-01-04T01:00:00Z",
       finished_at: null,
-      feeds_read: 2,
-      feeds_failed: 0,
       new_publications: 0,
     });
 
@@ -274,6 +361,7 @@ describe("api scan", () => {
       technology: { id: tech.id, name: "Quantum networking", is_new: true, msf_link: "Possible" },
       field: "Quantum",
       stage: "Trial",
+      technology_stage: "Prototype",
       whats_new: "It links two quantum computers across the city.",
       application: "Secure data links",
       main_limit: "Needs a direct line of sight.",
@@ -458,19 +546,6 @@ describe("api scan", () => {
     });
     expect(body.items).toEqual([
       {
-        id: other.id,
-        title: "Other one",
-        title_english: null,
-        url: "https://example.org/other",
-        publisher: "Journal B",
-        country: null,
-        published_at: "2027-01-04T09:00:00Z",
-        score: 55,
-        summary: "Sort sentence",
-        checked: false,
-        listed_week: null,
-      },
-      {
         id: listed.id,
         title: "Listed one",
         title_english: null,
@@ -478,8 +553,10 @@ describe("api scan", () => {
         publisher: "Journal A",
         country: "GB",
         published_at: "2027-01-03T09:00:00Z",
+        stage: "Trial",
         score: 72,
         summary: "New text",
+        main_limit: null,
         checked: true,
         listed_week: "2027-01-04",
       },
@@ -491,9 +568,26 @@ describe("api scan", () => {
         publisher: "Journal C",
         country: null,
         published_at: "2027-01-02T09:00:00Z",
+        stage: "Trial",
         score: 60,
         summary: "",
+        main_limit: null,
         checked: true,
+        listed_week: null,
+      },
+      {
+        id: other.id,
+        title: "Other one",
+        title_english: null,
+        url: "https://example.org/other",
+        publisher: "Journal B",
+        country: null,
+        published_at: "2027-01-04T09:00:00Z",
+        stage: "Trial",
+        score: 55,
+        summary: "Sort sentence",
+        main_limit: null,
+        checked: false,
         listed_week: null,
       },
     ]);

@@ -15,6 +15,7 @@ import {
 } from "../db/schema.ts";
 import { FIELDS, MSF_LINKS, PUBLISHER_TYPES, STAGES } from "../taxonomy.ts";
 import { textKey } from "../util.ts";
+import { weekStartFor, weekStartUtc } from "../week.ts";
 import { HttpError } from "./deps.ts";
 import { iso } from "./schemas.ts";
 
@@ -35,6 +36,7 @@ export type ListEntryView = {
   technology: TechnologyLink;
   field: string;
   stage: string;
+  technology_stage: string;
   whats_new: string;
   application: string | null;
   main_limit: string | null;
@@ -49,14 +51,19 @@ export type LastScan = {
   status: "running" | "success" | "failed";
   started_at: string;
   finished_at: string | null;
-  feeds_read: number;
-  feeds_failed: number;
   new_publications: number;
+};
+
+export type ThisWeek = {
+  week_start: string;
+  status: "listed" | "running" | "failed" | "not_scanned" | "nothing_passed";
 };
 
 export type WeeklyList = {
   week_start: string | null;
   weeks: string[];
+  this_week: ThisWeek;
+  sources: { total: number; failed: number };
   entries: ListEntryView[];
   last_scan: LastScan | null;
 };
@@ -77,8 +84,10 @@ export type TechnologyPublication = {
   publisher: string;
   country: string | null;
   published_at: string | null;
+  stage: string | null;
   score: number;
   summary: string;
+  main_limit: string | null;
   checked: boolean;
   listed_week: string | null;
 };
@@ -139,8 +148,6 @@ function lastScan(db: Db): LastScan | null {
     status: run.status as LastScan["status"],
     started_at: iso(run.started_at)!,
     finished_at: iso(run.finished_at),
-    feeds_read: numberFromStats("feeds_read"),
-    feeds_failed: numberFromStats("feeds_failed"),
     new_publications: numberFromStats("new_publications"),
   };
 }
@@ -183,6 +190,7 @@ function entryViews(db: Db, week: string, now: Date): ListEntryView[] {
       technology: technologyLink(row.technology, now),
       field: nameOf(FIELDS, pub.field ?? ""),
       stage: nameOf(STAGES, pub.stage ?? ""),
+      technology_stage: nameOf(STAGES, row.technology.stage),
       whats_new: pub.whats_new ?? "",
       application: pub.application,
       main_limit: pub.main_limit,
@@ -195,7 +203,7 @@ function entryViews(db: Db, week: string, now: Date): ListEntryView[] {
   });
 }
 
-export function getWeeklyList(db: Db, now: Date, week: string | null): WeeklyList {
+export function getWeeklyList(db: Db, now: Date, week: string | null, timezone: string): WeeklyList {
   const weeks = db
     .selectDistinct({ week_start: listEntries.week_start })
     .from(listEntries)
@@ -211,11 +219,35 @@ export function getWeeklyList(db: Db, now: Date, week: string | null): WeeklyLis
     target = weeks[0] ?? null;
   }
 
+  const weekStart = weekStartFor(now, timezone);
+  const last_scan = lastScan(db);
+  let status: ThisWeek["status"];
+  if (weeks.includes(weekStart)) {
+    status = "listed";
+  } else if (last_scan?.status === "running") {
+    status = "running";
+  } else if (
+    last_scan === null ||
+    new Date(last_scan.started_at).getTime() < weekStartUtc(weekStart, timezone).getTime()
+  ) {
+    status = "not_scanned";
+  } else if (last_scan.status === "failed") {
+    status = "failed";
+  } else {
+    status = "nothing_passed";
+  }
+
+  const sources = listSources(db, now);
   return {
     week_start: target,
     weeks,
+    this_week: { week_start: weekStart, status },
+    sources: {
+      total: sources.length,
+      failed: sources.filter((source) => source.status === "failed").length,
+    },
     entries: target === null ? [] : entryViews(db, target, now),
-    last_scan: lastScan(db),
+    last_scan,
   };
 }
 
@@ -295,7 +327,11 @@ export function getTechnology(db: Db, id: number, now: Date): TechnologyDetail {
         or(isNull(publications.check_passed), eq(publications.check_passed, true)),
       ),
     )
-    .orderBy(desc(publications.published_at), desc(publications.id))
+    .orderBy(
+      desc(sql`coalesce(${publications.check_passed}, 0)`),
+      desc(publications.published_at),
+      desc(publications.id),
+    )
     .limit(100)
     .all()
     .map((row) => {
@@ -308,8 +344,10 @@ export function getTechnology(db: Db, id: number, now: Date): TechnologyDetail {
         publisher: pub.publisher_name,
         country: pub.country,
         published_at: iso(pub.published_at),
+        stage: pub.stage === null ? null : nameOf(STAGES, pub.stage),
         score: pub.score ?? 0,
         summary: pub.whats_new ?? pub.finding ?? "",
+        main_limit: pub.main_limit,
         checked: pub.check_passed === true,
         listed_week: row.listed_week,
       };

@@ -13,7 +13,7 @@ export function registerScanRoutes(app: FastifyInstance, ctx: AppContext): void 
   app.get("/api/list", async (req) => {
     currentUser(ctx, req);
     const query = parseOr422(ListQuerySchema, req.query);
-    return getWeeklyList(db, nowFn(), query.week ?? null);
+    return getWeeklyList(db, nowFn(), query.week ?? null, ctx.settings.timezone);
   });
 
   app.get("/api/technologies", async (req) => {
