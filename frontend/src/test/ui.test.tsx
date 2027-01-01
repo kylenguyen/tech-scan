@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { LoadingState } from "../components/common";
-import { Button, buttonClass, PageHeader } from "../components/ui";
+import { Button, buttonClass, Notice, PageHeader } from "../components/ui";
 
 function renderUi(ui: ReactNode) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -47,6 +47,19 @@ describe("ui components", () => {
     const bare = renderUi(<PageHeader title="Library" />);
     expect(bare.container.querySelector(".ts-page-subtitle")).toBeNull();
     expect(bare.container.querySelector(".ts-page-actions")).toBeNull();
+  });
+
+  it("Notice is an alert only for errors", () => {
+    const info = renderUi(<Notice>Heads up</Notice>);
+    const infoNotice = info.getByText("Heads up");
+    expect(infoNotice.className).toBe("ts-notice");
+    expect(infoNotice).not.toHaveAttribute("role");
+    info.unmount();
+
+    const error = renderUi(<Notice variant="error">Broken</Notice>);
+    const errorNotice = error.getByText("Broken");
+    expect(errorNotice).toHaveAttribute("role", "alert");
+    expect(errorNotice.className).toBe("ts-notice ts-notice--error");
   });
 
   it("LoadingState shows a skeleton with hidden text", () => {

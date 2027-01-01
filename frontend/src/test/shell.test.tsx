@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../App";
 import { countryName, formatDate } from "../components/common";
 import { source, technologyDetail, weeklyList } from "./scan-fixtures";
@@ -76,6 +76,35 @@ describe("app shell and routing", () => {
     expect(screen.queryByRole("link", { name: "Overview" })).not.toBeInTheDocument();
     expect(screen.getByText("kyle")).toBeInTheDocument();
     expect(screen.getByText("reviewer")).toBeInTheDocument();
+  });
+
+  it("shows the role only when it adds something", async () => {
+    mockApi({
+      "GET /api/auth/me": json({ id: 1, username: "reviewer", role: "reviewer" }),
+      "GET /api/list": json(weeklyList()),
+    });
+    renderWithProviders(<AppRoutes />, { route: "/" });
+
+    await screen.findAllByRole("link", { name: "Sources" });
+    expect(screen.getAllByText("reviewer")).toHaveLength(1);
+  });
+
+  it("Escape closes the phone menu", async () => {
+    renderSignedIn("/", {
+      "GET /api/list": json(weeklyList()),
+    });
+    await screen.findAllByRole("link", { name: "Sources" });
+
+    const hide = vi.fn(async () => {});
+    const mainnav = document.querySelector("sgds-mainnav") as HTMLElement & {
+      hide: () => Promise<void>;
+    };
+    mainnav.hide = hide;
+
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(hide).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(hide).toHaveBeenCalledTimes(1);
   });
 
   it("bottom navigation marks the current page", async () => {

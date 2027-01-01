@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { useEffect, useRef, type JSX } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { SgdsMainnav, SgdsMainnavItem } from "@govtechsg/sgds-web-component/react";
 import { useAuth } from "../auth";
@@ -10,13 +10,22 @@ export function AppShell(): JSX.Element {
   const isWeekly = pathname === "/";
   const isTechnologies = pathname.startsWith("/technologies");
   const isSources = pathname === "/sources";
+  const nav = useRef<HTMLElement & { hide(): Promise<void> }>(null);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === "Escape") void nav.current?.hide();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <>
       <a className="ts-skip-link" href="#main">
         Skip to content
       </a>
-      <SgdsMainnav brandHref="/" expand="lg">
+      <SgdsMainnav ref={nav} brandHref="/" expand="lg">
         <span slot="brand">Tech Scan</span>
         <SgdsMainnavItem active={isWeekly}>
           <Link to="/">Weekly list</Link>
@@ -30,7 +39,9 @@ export function AppShell(): JSX.Element {
         <div slot="end" className="ts-user-menu">
           <span className="ts-user">
             <span className="ts-user-name">{user?.username}</span>
-            <span className="ts-user-role">{user?.role}</span>
+            {user && user.username.toLowerCase() !== user.role ? (
+              <span className="ts-user-role">{user.role}</span>
+            ) : null}
           </span>
           <Button variant="ghost" onClick={() => void signOut()}>Sign out</Button>
         </div>

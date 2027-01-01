@@ -1,6 +1,46 @@
 :root {
   --ts-control-height: 44px;
   --ts-bottom-nav-height: 0px;
+
+  /* Palette. Each colour has one purpose; the rest of the CSS uses these names or the SGDS names below. */
+  --ts-teal: #00607a; /* links, buttons, the current page */
+  --ts-teal-dark: #00415a; /* their hover */
+  --ts-rule: #f78b1f; /* the rule beside a notice; never text */
+  --ts-warning-text: #b34505; /* warnings and quiet sources */
+  --ts-tile: #eaf3f5; /* tiles and notices */
+  --ts-error: #b0123b; /* errors and failed sources */
+  --ts-working: #1e7a4f; /* working sources and checked publications */
+
+  --sgds-product-primary-100: var(--ts-tile);
+  --sgds-product-primary-200: #d5e0e4;
+  --sgds-product-primary-400: #2b7b91;
+  --sgds-product-primary-500: #2b7b91;
+  --sgds-product-primary-600: var(--ts-teal);
+  --sgds-product-primary-700: var(--ts-teal-dark);
+  --sgds-link-color-default: var(--ts-teal);
+  --sgds-link-color-emphasis: var(--ts-teal-dark);
+  --sgds-color-subtle: #595959;
+  --sgds-border-color-default: #7a8c93;
+  --sgds-border-color-muted: #d5e0e4;
+  --sgds-outline-focus: 2px solid var(--ts-teal);
+
+  /* The header's content starts and ends where .ts-container's does. */
+  --sgds-mainnav-max-width: 1320px;
+  --sgds-mainnav-padding-x: var(--sgds-gap-lg);
+  --sgds-mainnav-mobile-padding-x: var(--sgds-gap-lg);
+}
+
+html {
+  scroll-padding-block: 16px calc(var(--ts-bottom-nav-height) + 16px);
+}
+
+a {
+  color: var(--sgds-link-color-default);
+  text-decoration: underline;
+}
+
+a:hover {
+  color: var(--sgds-link-color-emphasis);
 }
 
 body {
@@ -40,7 +80,8 @@ textarea {
   top: 0;
   padding: var(--sgds-gap-sm) var(--sgds-gap-md);
   background: var(--sgds-surface-default);
-  color: var(--sgds-color-default);
+  color: var(--sgds-link-color-default);
+  z-index: 1000;
 }
 
 .ts-skip-link:focus {
@@ -137,6 +178,7 @@ textarea {
   text-decoration: none;
   white-space: nowrap;
   box-sizing: border-box;
+  user-select: none;
 }
 
 .ts-btn--primary {
@@ -217,6 +259,66 @@ textarea {
   padding-block: var(--sgds-gap-md);
 }
 
+.ts-loading p {
+  margin: 0 0 var(--sgds-gap-md);
+}
+
+.ts-notice {
+  margin-block: var(--sgds-gap-md);
+  padding: var(--sgds-gap-md);
+  border-left: 4px solid var(--ts-rule);
+  background: var(--ts-tile);
+}
+
+.ts-notice--error {
+  border-left-color: var(--ts-error);
+}
+
+.ts-notice p {
+  margin: 0;
+}
+
+.ts-notice .ts-notice-actions {
+  margin-top: var(--sgds-gap-sm);
+}
+
+.ts-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-md);
+  margin-bottom: var(--sgds-gap-md);
+}
+
+.ts-filters .ts-field {
+  min-width: 0;
+}
+
+.ts-filters .ts-field--search {
+  flex: 0 1 24rem;
+}
+
+.ts-help summary {
+  width: fit-content;
+  color: var(--sgds-link-color-default);
+  text-decoration: underline;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ts-help dl {
+  display: grid;
+  gap: var(--sgds-gap-xs);
+  margin: var(--sgds-gap-sm) 0 0;
+}
+
+.ts-help dt {
+  font-weight: 600;
+}
+
+.ts-help dd {
+  margin: 0;
+}
+
 .ts-main {
   padding-bottom: calc(var(--sgds-gap-lg) + var(--ts-bottom-nav-height));
 }
@@ -278,10 +380,69 @@ textarea {
 @media (max-width: 767px) {
   :root {
     --ts-bottom-nav-height: 64px;
+    --sgds-mainnav-mobile-padding-x: var(--sgds-gap-md);
   }
 
   .ts-container {
     padding: var(--sgds-gap-md);
+  }
+
+  /* Each row becomes a block: the name and its status on the first line, then one labelled line per cell. */
+  .ts-table--stack,
+  .ts-table--stack tbody {
+    display: block;
+  }
+
+  .ts-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .ts-table--stack tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sgds-gap-xs) var(--sgds-gap-md);
+    padding-block: var(--sgds-gap-sm);
+    border-bottom: 1px solid var(--sgds-border-color-muted);
+  }
+
+  .ts-table--stack th,
+  .ts-table--stack td {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ts-table--stack tbody th[scope="row"] {
+    grid-column: 1;
+  }
+
+  .ts-table--stack .ts-cell-lead {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .ts-table--stack td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--sgds-color-subtle);
+  }
+
+  .ts-table--stack .ts-cell-empty {
+    display: none;
+  }
+
+  .ts-filters .ts-field {
+    flex: 1 1 8rem;
+  }
+
+  .ts-filters .ts-field--search {
+    flex-basis: 100%;
   }
 
   .ts-main {
@@ -297,4 +458,11 @@ textarea {
     border-top: 1px solid var(--sgds-border-color-muted);
     z-index: 10;
   }
+}
+
+.ts-copy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sgds-gap-sm);
 }

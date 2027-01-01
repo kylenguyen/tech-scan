@@ -21,6 +21,19 @@ export function Button(props: ButtonProps): JSX.Element {
   );
 }
 
+/** A message on a tile with a rule beside it. "error" is announced at once (role="alert"). */
+export function Notice(props: { variant?: "info" | "error"; children: ReactNode }): JSX.Element {
+  const { variant = "info", children } = props;
+  return (
+    <div
+      className={variant === "error" ? "ts-notice ts-notice--error" : "ts-notice"}
+      role={variant === "error" ? "alert" : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Page title row: optional `before` (breadcrumb), h1, optional subtitle, optional actions on the right. */
 export function PageHeader(props: {
   title: ReactNode;
