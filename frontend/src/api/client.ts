@@ -6,6 +6,10 @@ import type {
   Meta,
   Overview,
   ReviewQueue,
+  SourceView,
+  TechnologyDetail,
+  TechnologyRow,
+  WeeklyList,
 } from "./types";
 
 export class ApiError extends Error {
@@ -91,6 +95,10 @@ export const api: {
     body: { label: string; reason_code?: string | null; note?: string | null },
   ): Promise<InitiativeSummary>;
   undoLabel(id: number): Promise<InitiativeSummary>;
+  weeklyList(week: string | null): Promise<WeeklyList>;
+  technologies(): Promise<{ technologies: TechnologyRow[] }>;
+  technology(id: number): Promise<TechnologyDetail>;
+  sources(): Promise<{ sources: SourceView[] }>;
 } = {
   login(username, password) {
     return request<Me>("/auth/login", { method: "POST", body: { username, password } });
@@ -121,5 +129,19 @@ export const api: {
   },
   undoLabel(id) {
     return request<InitiativeSummary>(`/initiatives/${id}/label`, { method: "DELETE" });
+  },
+  weeklyList(week) {
+    return request<WeeklyList>(
+      week === null ? "/list" : `/list?week=${encodeURIComponent(week)}`,
+    );
+  },
+  technologies() {
+    return request<{ technologies: TechnologyRow[] }>("/technologies");
+  },
+  technology(id) {
+    return request<TechnologyDetail>(`/technologies/${id}`);
+  },
+  sources() {
+    return request<{ sources: SourceView[] }>("/sources");
   },
 };
