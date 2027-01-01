@@ -1,17 +1,15 @@
 import { and, desc, eq, gt } from "drizzle-orm";
-import { modelCacheDir, snapshotDir, type Settings } from "./config.ts";
+import { ModelError } from "./ask.ts";
+import { collect } from "./collect.ts";
+import type { Settings } from "./config.ts";
 import { utcnow, type Db } from "./db/index.ts";
 import { llmCalls, runs } from "./db/schema.ts";
-import { discoverFeeds } from "./discover/feeds.ts";
-import { discoverQueries } from "./discover/search.ts";
-import { TransformersEmbedder, type Embedder } from "./embed.ts";
-import { extractPending } from "./extract/extractor.ts";
-import { fetchPending } from "./fetch/documents.ts";
 import { Fetcher } from "./fetch/http.ts";
+import { openPages } from "./fetch/pages.ts";
+import { labelTechnologies } from "./label.ts";
 import { DeepSeekClient, type LLMClient } from "./llm.ts";
-import { buildQueue, weekStartFor } from "./queue.ts";
-import { resolvePending } from "./resolve.ts";
-import { scoreInitiatives } from "./score.ts";
+import { sortPending } from "./sort.ts";
+import { makeWeeklyList } from "./weekly.ts";
 
 export type RunSummary = {
   run_id: number | null;
@@ -23,9 +21,8 @@ export type RunSummary = {
 export type PipelineDeps = {
   fetcher?: Fetcher;
   llm?: LLMClient;
-  embedder?: Embedder;
   nowFn?: () => Date;
-  skipDiscover?: boolean;
+  skipCollect?: boolean;
 };
 
 export async function runPipeline(
@@ -56,23 +53,21 @@ export async function runPipeline(
     db.select({ id: llmCalls.id }).from(llmCalls).orderBy(desc(llmCalls.id)).limit(1).get()?.id ?? 0;
 
   const stats: Record<string, unknown> = {
-    sources_polled: 0,
-    queries_run: 0,
-    new_documents: 0,
-    fetched: 0,
-    fetch_failed: 0,
-    blocked: 0,
-    duplicates: 0,
-    rejected: 0,
-    extracted: 0,
-    not_initiative: 0,
-    extract_failed: 0,
-    evidence: 0,
-    initiatives_new: 0,
-    initiatives_merged: 0,
-    merge_llm_calls: 0,
-    scored: 0,
-    queued: 0,
+    feeds_read: 0,
+    feeds_failed: 0,
+    new_publications: 0,
+    pages_opened: 0,
+    pages_failed: 0,
+    sorted: 0,
+    emerging: 0,
+    sort_failed: 0,
+    list_week: null,
+    list_made: false,
+    listed: 0,
+    checked: 0,
+    check_failed: 0,
+    check_errors: 0,
+    labelled: 0,
     llm_input_tokens: 0,
     llm_output_tokens: 0,
     errors: [],
@@ -111,43 +106,39 @@ export async function runPipeline(
         model: settings.deepseekModel,
       });
     }
-    const embedder =
-      deps.embedder ??
-      new TransformersEmbedder(settings.embedModel, modelCacheDir(settings), settings.embedDtype);
 
-    if (!deps.skipDiscover) {
-      const feeds = await discoverFeeds(db, fetcher, now, settings.maxItemsPerSource);
-      const queries = await discoverQueries(db, fetcher, now, settings.openalexApiKey);
-      stats.sources_polled = feeds.sources_polled;
-      stats.queries_run = queries.queries_run;
-      stats.new_documents = feeds.new_documents + queries.new_documents;
-      stats.errors = [...feeds.errors, ...queries.errors].slice(0, 50);
+    if (!deps.skipCollect) {
+      const collected = await collect(db, fetcher, now);
+      stats.feeds_read = collected.feeds_read;
+      stats.feeds_failed = collected.feeds_failed;
+      stats.new_publications = collected.new_publications;
+      stats.errors = collected.errors.slice(0, 50);
     }
 
-    const fetched = await fetchPending(db, fetcher, snapshotDir(settings), settings.maxFetchPerRun, now);
-    stats.fetched = fetched.fetched;
-    stats.fetch_failed = fetched.failed;
-    stats.blocked = fetched.blocked;
-    stats.duplicates = fetched.duplicates;
+    const pages = await openPages(db, fetcher, settings.maxFetchPerRun, now);
+    stats.pages_opened = pages.pages_opened;
+    stats.pages_failed = pages.pages_failed;
 
-    const extracted = await extractPending(db, llm, {
-      limit: settings.maxLlmDocsPerRun,
-      concurrency: settings.llmConcurrency,
-    });
-    stats.rejected = extracted.rejected;
-    stats.extracted = extracted.extracted;
-    stats.not_initiative = extracted.not_initiative;
-    stats.extract_failed = extracted.failed;
-    stats.evidence = extracted.evidence;
+    const sorted = await sortPending(db, llm, settings.llmConcurrency);
+    stats.sorted = sorted.sorted;
+    stats.emerging = sorted.emerging;
+    stats.sort_failed = sorted.sort_failed;
 
-    const resolved = await resolvePending(db, embedder, llm, now);
-    stats.initiatives_new = resolved.new;
-    stats.initiatives_merged = resolved.merged;
-    stats.merge_llm_calls = resolved.llm_decisions;
+    const list = await makeWeeklyList(db, fetcher, llm, now, settings.timezone);
+    stats.list_week = list.list_week;
+    stats.list_made = list.list_made;
+    stats.listed = list.listed;
+    stats.checked = list.checked;
+    stats.check_failed = list.check_failed;
+    stats.check_errors = list.check_errors;
 
-    stats.scored = await scoreInitiatives(db, llm, now, settings.llmConcurrency);
-
-    stats.queued = buildQueue(db, weekStartFor(now, settings.timezone), settings.queueSize);
+    try {
+      stats.labelled = await labelTechnologies(db, llm);
+    } catch (err) {
+      if (!(err instanceof ModelError)) throw err;
+      const errors = stats.errors as string[];
+      stats.errors = [...errors, `Labelling failed: ${err.message}`].slice(0, 50);
+    }
 
     sumLlmTokens();
     const finishedAt = (deps.nowFn ?? utcnow)();

@@ -141,13 +141,13 @@ export async function main(
   program
     .command("run")
     .description("run the pipeline once")
-    .option("--skip-discover", "skip feed and query discovery")
-    .action(async (opts: { skipDiscover?: boolean }) => {
+    .option("--skip-collect", "skip reading the sources")
+    .action(async (opts: { skipCollect?: boolean }) => {
       const settings = loadSettings(env);
       const db = openDb(dbPath(settings));
       try {
         initDb(db);
-        const summary = await runPipeline(db, settings, { skipDiscover: opts.skipDiscover ?? false });
+        const summary = await runPipeline(db, settings, { skipCollect: opts.skipCollect ?? false });
         if (summary.status === "skipped") {
           io.out(`Run skipped: ${summary.error ?? ""}`);
           return;

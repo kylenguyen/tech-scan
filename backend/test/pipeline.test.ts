@@ -1,19 +1,16 @@
+import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
-import { createApp } from "../src/api/app.ts";
-import { createUser } from "../src/auth.ts";
-import type { Settings } from "../src/config.ts";
+import { listEntries, publications, runs } from "../src/db/schema.ts";
 import type { Db } from "../src/db/index.ts";
-import { documents, extractions, initiatives, queueItems, runs, sources, queries } from "../src/db/schema.ts";
-import { HashEmbedder, type Embedder } from "../src/embed.ts";
 import { Fetcher } from "../src/fetch/http.ts";
-import { FakeLLM, loadPrompt } from "../src/llm.ts";
-import { renderPrompt } from "../src/prompts.ts";
+import { FakeLLM, LLMError, type LLMClient } from "../src/llm.ts";
 import { runPipeline, type PipelineDeps } from "../src/pipeline.ts";
-import { weekStartFor } from "../src/queue.ts";
+import { loadRegister } from "../src/seed/register.ts";
+import { fakeWorld, WORLD_REGISTER, type FakeWorld } from "./fake-world.ts";
 import { fakeFetch, testDb, testSettings, type Handler } from "./helpers.ts";
 
-const NOW = new Date("2026-12-24T06:00:00Z");
+const BASE = new Date("2027-01-06T02:00:00Z");
+const EARLIER = new Date("2026-12-30T02:00:00Z");
 
 function makeFetcher(handler: Handler): Fetcher {
   return new Fetcher({
@@ -24,245 +21,148 @@ function makeFetcher(handler: Handler): Fetcher {
   });
 }
 
+function worldFetcher(world: FakeWorld): Fetcher {
+  return new Fetcher({
+    userAgent: "test",
+    fetch: world.fetch,
+    sleep: async () => {},
+    clock: () => 100,
+  });
+}
+
+function runWorld(db: Db, world: FakeWorld, overrides: Partial<PipelineDeps> = {}) {
+  return runPipeline(db, testSettings(), {
+    fetcher: worldFetcher(world),
+    llm: world.llm,
+    nowFn: () => world.now,
+    ...overrides,
+  });
+}
+
 function quietDeps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
   return {
     fetcher: makeFetcher(() => new Response("missing", { status: 404 })),
     llm: new FakeLLM([]),
-    embedder: new HashEmbedder(),
-    nowFn: () => NOW,
-    skipDiscover: true,
+    nowFn: () => BASE,
+    skipCollect: true,
     ...overrides,
   };
 }
 
-function rssFeed(items: Array<{ title: string; link: string }>): string {
-  const body = items
-    .map((item) => `<item><title>${item.title}</title><link>${item.link}</link></item>`)
-    .join("");
-  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Example</title><link>https://feeds.example</link><description>Example feed</description>${body}</channel></rss>`;
-}
-
-function articleHtml(name: string): string {
-  const text =
-    `The ${name} is a pilot programme in the United Kingdom that helps families with young children. ` +
-    "It is run by a public agency and reaches households across the country. ";
-  return (
-    `<html><head><title>${name}</title></head><body><article><p>` +
-    text.repeat(4) +
-    `</p></article></body></html>`
-  );
+function listedRows(db: Db, week: string) {
+  return db
+    .select({ title: publications.title, score: publications.score, read_from: publications.read_from })
+    .from(listEntries)
+    .innerJoin(publications, eq(listEntries.publication_id, publications.id))
+    .where(eq(listEntries.week_start, week))
+    .orderBy(asc(listEntries.position))
+    .all();
 }
 
 describe("pipeline run", () => {
-  it("runs offline end to end", async () => {
-    const db: Db = testDb();
-    const settings: Settings = testSettings();
+  it("makes a list each week from a made-up web", async () => {
+    const db = testDb();
+    loadRegister(db, WORLD_REGISTER);
+    const world = fakeWorld(BASE);
+    world.now = EARLIER;
 
-    db.insert(sources)
-      .values({
-        name: "Example feed",
-        url: "https://feeds.example/rss.xml",
-        country: "SG",
-        language: "en",
-      })
-      .run();
-    db.insert(queries)
-      .values({
-        text: "family support",
-        language: "en",
-      })
-      .run();
-
-    const feed = rssFeed([
-      { title: "Family Support App pilot", link: "https://news.example/a" },
-      { title: "School Meals Programme pilot", link: "https://news.example/b" },
-    ]);
-    const handler: Handler = (req) => {
-      const url = new URL(req.url);
-      if (url.pathname === "/robots.txt") return new Response("missing", { status: 404 });
-      if (url.hostname === "feeds.example") {
-        return new Response(feed, { status: 200, headers: { "Content-Type": "application/rss+xml" } });
-      }
-      if (url.hostname === "api.openalex.org") {
-        return new Response(JSON.stringify({ results: [] }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (url.pathname === "/a") {
-        return new Response(articleHtml("Family Support App"), {
-          status: 200,
-          headers: { "Content-Type": "text/html" },
-        });
-      }
-      if (url.pathname === "/b") {
-        return new Response(articleHtml("School Meals Programme"), {
-          status: 200,
-          headers: { "Content-Type": "text/html" },
-        });
-      }
-      return new Response("not found", { status: 404 });
-    };
-
-    const reply = (system: string, user: string): Record<string, unknown> => {
-      if (system === renderPrompt("extract_v2")) {
-        const name = user.includes("School Meals Programme")
-          ? "School Meals Programme"
-          : "Family Support App";
-        return {
-          technologies: [
-            {
-              name,
-              country: "GB",
-              what_it_does: `${name} is a pilot programme that helps families with young children.`,
-              readiness: "tested",
-              supporting_quotes: {
-                name,
-                country: "United Kingdom",
-                readiness: "is a pilot programme",
-              },
-            },
-          ],
-        };
-      }
-      if (system === loadPrompt("merge_v2")) {
-        return { same: false, reason: "x" };
-      }
-      if (system === renderPrompt("assess_v2")) {
-        return {
-          problems: ["child_development"],
-          relevance: { score: 5, reason: "r" },
-          transferability: { score: 4, reason: "t" },
-          checklist: [],
-          risk_level: "low",
-          risk_reasons: [],
-        };
-      }
-      throw new Error("unexpected prompt");
-    };
-
-    const summary = await runPipeline(db, settings, {
-      fetcher: makeFetcher(handler),
-      llm: new FakeLLM(Array(50).fill(reply)),
-      embedder: new HashEmbedder(),
-      nowFn: () => NOW,
+    const first = await runWorld(db, world);
+    expect(first.status).toBe("success");
+    expect(first.stats).toMatchObject({
+      feeds_read: 6,
+      feeds_failed: 1,
+      new_publications: 2,
+      pages_opened: 1,
+      list_week: "2026-12-28",
+      listed: 2,
     });
+    expect(listedRows(db, "2026-12-28").map((row) => row.title)).toEqual([
+      "Quantum link holds for 30 days across 40 km of city fibre",
+      "Battery-free ring reads heart rhythm in a six-week home trial",
+    ]);
 
-    expect(summary.status).toBe("success");
-    expect(summary.run_id).not.toBeNull();
-    const allInitiatives = db.select().from(initiatives).all();
-    expect(allInitiatives.length).toBeGreaterThan(0);
-    const week = weekStartFor(NOW, settings.timezone);
-    const queued = db.select().from(queueItems).where(eq(queueItems.week_start, week)).all();
-    expect(queued.length).toBeGreaterThan(0);
-
-    createUser(db, "kyle", "longenough1", "reviewer");
-    const app = await createApp(settings, db, () => NOW);
-    try {
-      const login = await app.inject({
-        method: "POST",
-        url: "/api/auth/login",
-        payload: { username: "kyle", password: "longenough1" },
-      });
-      expect(login.statusCode).toBe(200);
-      const rawCookie = login.headers["set-cookie"];
-      const cookieHeader = Array.isArray(rawCookie) ? rawCookie[0] : rawCookie;
-      const token = /ts_session=([^;]+)/.exec(cookieHeader ?? "")?.[1];
-      expect(token).toBeTruthy();
-
-      const res = await app.inject({
-        method: "GET",
-        url: "/api/review/queue",
-        cookies: { ts_session: token ?? "" },
-      });
-      expect(res.statusCode).toBe(200);
-      const body = res.json();
-      expect(body.week_start).toBe(week);
-      expect(body.items.length).toBeGreaterThanOrEqual(queued.length);
-      expect(body.items.length).toBeGreaterThan(0);
-    } finally {
-      await app.close();
-    }
+    world.now = BASE;
+    const second = await runWorld(db, world);
+    expect(second.status).toBe("success");
+    expect(second.stats).toMatchObject({
+      new_publications: 7,
+      sorted: 7,
+      emerging: 6,
+      list_week: "2027-01-04",
+      listed: 5,
+      checked: 6,
+      check_failed: 1,
+      labelled: 2,
+    });
+    const rows = listedRows(db, "2027-01-04");
+    expect(rows.map((row) => row.title)).toEqual([
+      "Robot arm learns to help people dress from ten demonstrations",
+      "National plan for moving to post-quantum encryption",
+      "Agent sandbox blocks tool misuse in company test",
+      "Tactile display lets blind readers feel moving graphics",
+      "City opens robot guide service at metro stations",
+    ]);
+    expect(rows.map((row) => row.score)).toEqual([72, 70, 57, 54, 53]);
+    expect(rows[3].read_from).toBe("summary");
   });
 
-  it("skips while another run is running", async () => {
+  it("records a failed source and goes on", async () => {
     const db = testDb();
-    db.insert(runs)
-      .values({ status: "running", started_at: new Date(NOW.getTime() - 3_600_000) })
-      .run();
-    const skipped = await runPipeline(db, testSettings(), quietDeps());
-    expect(skipped.status).toBe("skipped");
-    expect(skipped.run_id).toBeNull();
-    expect(skipped.stats).toEqual({});
-    expect(skipped.error).toBe("Another run is in progress");
+    loadRegister(db, WORLD_REGISTER);
+    const world = fakeWorld(BASE);
 
-    const other = testDb();
-    other
-      .insert(runs)
-      .values({ status: "running", started_at: new Date(NOW.getTime() - 7 * 3_600_000) })
-      .run();
-    const summary = await runPipeline(other, testSettings(), quietDeps());
+    const summary = await runWorld(db, world);
+
     expect(summary.status).toBe("success");
-    expect(summary.run_id).not.toBeNull();
+    expect(summary.stats.errors).toEqual(["Closed Agency: HTTP 403 for https://closed.example/rss.xml"]);
+  });
+
+  it("succeeds when labelling fails", async () => {
+    const db = testDb();
+    loadRegister(db, WORLD_REGISTER);
+    const world = fakeWorld(BASE);
+    const llm: LLMClient = {
+      model: world.llm.model,
+      async completeJson(req) {
+        if (req.system.startsWith("You describe")) throw new LLMError("no labels");
+        return world.llm.completeJson(req);
+      },
+    };
+
+    const summary = await runWorld(db, world, { llm });
+
+    expect(summary.status).toBe("success");
+    const errors = summary.stats.errors as string[];
+    expect(errors.some((text) => text.startsWith("Labelling failed:"))).toBe(true);
+    expect(db.select().from(listEntries).all().length).toBeGreaterThan(0);
   });
 
   it("records a failed run", async () => {
     const db = testDb();
-    const doc = db
-      .insert(documents)
-      .values({
-        url: "https://example.com/doc",
-        title: "Family support programme",
-        language: "en",
-        status: "extracted",
-        fetched_at: NOW,
-        text: "The Family Support App is a pilot programme in the United Kingdom.",
-      })
-      .returning()
-      .get();
-    db.insert(extractions)
-      .values({
-        document_id: doc.id,
-        data: {
-          initiative_name: "Family Support App",
-          country: "GB",
-          what_it_does: "A mobile app that helps families find support.",
-        },
-        model: "fake-llm",
-        prompt_version: "extract_v2",
-      })
-      .run();
-
-    const embedder: Embedder = {
-      dim: 4,
-      async embed() {
-        throw new Error("boom");
+    loadRegister(db, WORLD_REGISTER);
+    const world = fakeWorld(BASE);
+    const llm: LLMClient = {
+      model: "fake-llm",
+      async completeJson() {
+        throw new LLMError("boom");
       },
     };
 
-    const summary = await runPipeline(
-      db,
-      testSettings(),
-      quietDeps({ embedder, llm: new FakeLLM([]) }),
-    );
+    const summary = await runWorld(db, world, { llm });
 
     expect(summary.status).toBe("failed");
-    expect(summary.error).toContain("boom");
+    expect(summary.error).toContain("Sorting failed: boom");
     expect(summary.run_id).not.toBeNull();
     const row = db.select().from(runs).where(eq(runs.id, summary.run_id as number)).get();
     expect(row?.status).toBe("failed");
-    expect(row?.error).toContain("boom");
     expect(row?.finished_at).not.toBeNull();
-    expect(Object.keys(row?.stats ?? {})).toContain("llm_input_tokens");
   });
 
   it("fails without an API key", async () => {
     const db = testDb();
     const summary = await runPipeline(db, testSettings({ deepseekApiKey: "" }), {
       fetcher: makeFetcher(() => new Response("missing", { status: 404 })),
-      embedder: new HashEmbedder(),
-      nowFn: () => NOW,
-      skipDiscover: true,
+      nowFn: () => BASE,
     });
 
     expect(summary.status).toBe("failed");
@@ -273,23 +173,8 @@ describe("pipeline run", () => {
     expect(row?.error).toContain("DEEPSEEK_API_KEY is not set");
   });
 
-  it("skips discovery when asked", async () => {
+  it("skips reading the sources when asked", async () => {
     const db = testDb();
-    db.insert(sources)
-      .values({
-        name: "Example feed",
-        url: "https://feeds.example/rss.xml",
-        country: "SG",
-        language: "en",
-      })
-      .run();
-    db.insert(queries)
-      .values({
-        text: "family support",
-        language: "en",
-      })
-      .run();
-
     const fetch = fakeFetch(() => new Response("unexpected request", { status: 500 }));
     const fetcher = new Fetcher({
       userAgent: "TechScan/0.1 (test)",
@@ -301,14 +186,33 @@ describe("pipeline run", () => {
     const summary = await runPipeline(db, testSettings(), {
       fetcher,
       llm: new FakeLLM([]),
-      embedder: new HashEmbedder(),
-      nowFn: () => NOW,
-      skipDiscover: true,
+      nowFn: () => BASE,
+      skipCollect: true,
     });
 
     expect(summary.status).toBe("success");
     expect(fetch.requests).toHaveLength(0);
-    expect(summary.stats.sources_polled).toBe(0);
-    expect(summary.stats.queries_run).toBe(0);
+    expect(summary.stats.feeds_read).toBe(0);
+  });
+
+  it("skips while another run is running", async () => {
+    const db = testDb();
+    db.insert(runs)
+      .values({ status: "running", started_at: new Date(BASE.getTime() - 3_600_000) })
+      .run();
+    const skipped = await runPipeline(db, testSettings(), quietDeps());
+    expect(skipped.status).toBe("skipped");
+    expect(skipped.run_id).toBeNull();
+    expect(skipped.stats).toEqual({});
+    expect(skipped.error).toBe("Another run is in progress");
+
+    const other = testDb();
+    other
+      .insert(runs)
+      .values({ status: "running", started_at: new Date(BASE.getTime() - 7 * 3_600_000) })
+      .run();
+    const summary = await runPipeline(other, testSettings(), quietDeps());
+    expect(summary.status).toBe("success");
+    expect(summary.run_id).not.toBeNull();
   });
 });
