@@ -33,3 +33,13 @@
 .login-submit {
   width: 100%;
 }
+
+.login-field-error {
+  margin: 0;
+  color: var(--ts-error);
+  font-size: 0.875rem;
+}
+
+.login-form .ts-input[aria-invalid="true"] {
+  border-color: var(--ts-error);
+}

@@ -17,6 +17,13 @@ export function shouldRetry(failures: number, error: unknown): boolean {
   return failures < 1 && !(error instanceof ApiError && error.status < 500);
 }
 
+let onSessionEnded: () => void = () => {};
+
+/** Sets what happens when the server no longer accepts the session. */
+export function setSessionEndedHandler(handler: () => void): void {
+  onSessionEnded = handler;
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
@@ -40,6 +47,9 @@ async function request<T>(
       if (typeof data?.detail === "string") detail = data.detail;
     } catch {
       detail = undefined;
+    }
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+      onSessionEnded();
     }
     throw new ApiError(response.status, detail ?? response.statusText);
   }
