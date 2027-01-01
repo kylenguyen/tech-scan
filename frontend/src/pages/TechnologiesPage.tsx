@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import type { TechnologyRow } from "../api/types";
 import { formatDate, QueryState, usePageTitle } from "../components/common";
+import { Stage } from "../components/Stage";
 import { PageHeader } from "../components/ui";
 import { matchesWords, useFilters } from "../filters";
 import "./scan-pages.css";
@@ -117,9 +118,11 @@ export default function TechnologiesPage(): JSX.Element {
                       <Link to={`/technologies/${row.id}`} state={{ from: location.search }}>
                         {row.name}
                       </Link>
-                      {row.is_new ? <span className="ts-chip scan-new">New</span> : null}
+                      {row.is_new ? <span className="ts-chip ts-chip--new scan-new">New</span> : null}
                     </th>
-                    <td className="ts-cell-lead">{row.stage}</td>
+                    <td className="ts-cell-lead">
+                      <Stage name={row.stage} />
+                    </td>
                     <td data-label="Field">{row.field}</td>
                     <td data-label="Link to MSF">{row.msf_link ?? "Not labelled yet"}</td>
                     <td className="ts-num" data-label="Publications">

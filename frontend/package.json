@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/public-sans": "5.3.1",
     "@govtechsg/sgds-web-component": "3.34.0",
     "@tanstack/react-query": "^5.108.9",
     "react": "^19.3.1",

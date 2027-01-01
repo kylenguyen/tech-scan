@@ -12,6 +12,11 @@ function mock(routes: Parameters<typeof mockApi>[0]): void {
   mockApi({ "GET /api/auth/me": json(fixtures.me), ...routes });
 }
 
+/** The value beside a term of a description list. */
+function valueOf(term: string): Element | null {
+  return screen.getByText(term, { selector: "dt" }).nextElementSibling;
+}
+
 describe("Scan pages", () => {
   it("lists technologies with the latest first", async () => {
     mock({
@@ -60,7 +65,7 @@ describe("Scan pages", () => {
       "/technologies/4",
     );
     expect(newest.getByText("New")).toHaveClass("ts-chip");
-    expect(newest.getByText("Prototype")).toHaveClass("ts-cell-lead");
+    expect(newest.getByText("Prototype").closest("td")).toHaveClass("ts-cell-lead");
     expect(newest.getByText("Networks")).toHaveAttribute("data-label", "Field");
     const latest = newest.getByText("5 Jan 2027");
     expect(latest).toBeInTheDocument();
@@ -160,11 +165,9 @@ describe("Scan pages", () => {
       "/technologies",
     );
     expect(screen.getByText("Secure links between quantum computers.")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Technology's overall stage: Prototype · Field: Quantum · Link to MSF: Possible",
-      ),
-    ).toBeInTheDocument();
+    expect(valueOf("Technology's overall stage")).toHaveTextContent(/^Prototype$/);
+    expect(valueOf("Field")).toHaveTextContent(/^Quantum$/);
+    expect(valueOf("Link to MSF")).toHaveTextContent(/^Possible$/);
     expect(
       screen.getByRole("heading", { level: 2, name: "Checked publications (1)" }),
     ).toBeInTheDocument();
@@ -268,11 +271,9 @@ describe("Scan pages", () => {
       within(listed).getByRole("link", { name: "On the list of 4 Jan 2027" }),
     ).toHaveAttribute("href", "/?week=2027-01-04#entry-3");
     expect(screen.getByText("Not described yet")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Technology's overall stage: Prototype · Field: Networks · Link to MSF: Not labelled yet",
-      ),
-    ).toBeInTheDocument();
+    expect(valueOf("Technology's overall stage")).toHaveTextContent(/^Prototype$/);
+    expect(valueOf("Field")).toHaveTextContent(/^Networks$/);
+    expect(valueOf("Link to MSF")).toHaveTextContent(/^Not labelled yet$/);
   });
 
   it("offers another page for an unknown technology", async () => {

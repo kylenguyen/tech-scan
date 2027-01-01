@@ -24,7 +24,7 @@ export function CopyButton(props: { text: string; label: string }): JSX.Element 
 
   return (
     <span className="ts-copy">
-      <Button aria-label={props.label} onClick={() => void copy()}>
+      <Button variant="primary" aria-label={props.label} onClick={() => void copy()}>
         Copy for email
       </Button>
       <span role="status">{status}</span>

@@ -4,7 +4,7 @@
   place-items: center;
   padding: var(--sgds-gap-md);
   box-sizing: border-box;
-  background: var(--sgds-bg-default);
+  background: var(--ts-teal-dark);
 }
 
 .login-card {

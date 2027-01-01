@@ -7,7 +7,11 @@
   --ts-teal-dark: #00415a; /* their hover */
   --ts-rule: #f78b1f; /* the rule beside a notice; never text */
   --ts-warning-text: #b34505; /* warnings and quiet sources */
-  --ts-tile: #eaf3f5; /* tiles and notices */
+  --ts-tile: #eaf3f5; /* tiles, notices and the chosen row */
+  --ts-tint: #f5f9fa; /* table heads and rows under the pointer */
+  --ts-on-dark: #d6e6eb; /* text on the dark teal sidebar */
+  --ts-on-dark-accent: #ffc68a; /* links on it */
+  --ts-dark-rule: #2b6a80; /* dividers on it */
   --ts-error: #b0123b; /* errors and failed sources */
   --ts-working: #1e7a4f; /* working sources and checked publications */
 
@@ -24,10 +28,7 @@
   --sgds-border-color-muted: #d5e0e4;
   --sgds-outline-focus: 2px solid var(--ts-teal);
 
-  /* The header's content starts and ends where .ts-container's does. */
-  --sgds-mainnav-max-width: 1320px;
-  --sgds-mainnav-padding-x: var(--sgds-gap-lg);
-  --sgds-mainnav-mobile-padding-x: var(--sgds-gap-lg);
+  --sgds-font-family-brand: "Public Sans Variable", system-ui, sans-serif;
 }
 
 html {
@@ -48,6 +49,7 @@ body {
   font-family: var(--sgds-font-family-body);
   background: var(--sgds-bg-default);
   color: var(--sgds-color-default);
+  line-height: 1.5;
 }
 
 button,
@@ -240,6 +242,7 @@ textarea {
 }
 
 .ts-table thead th {
+  background: var(--ts-tint);
   font-size: 0.875rem;
   color: var(--sgds-color-subtle);
   white-space: nowrap;
@@ -247,6 +250,18 @@ textarea {
 
 .ts-table tbody th[scope="row"] {
   font-weight: 600;
+}
+
+.ts-table tbody th[scope="row"] > a {
+  text-decoration: none;
+}
+
+.ts-table tbody th[scope="row"] > a:hover {
+  text-decoration: underline;
+}
+
+.ts-table tbody tr:hover {
+  background: var(--ts-tint);
 }
 
 .ts-num {
@@ -320,29 +335,204 @@ textarea {
 }
 
 .ts-main {
-  padding-bottom: calc(var(--sgds-gap-lg) + var(--ts-bottom-nav-height));
+  min-width: 0;
+  padding-bottom: var(--ts-bottom-nav-height);
+}
+
+/* The sidebar: a bar across the top until the screen is wide enough for a column. */
+.ts-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sgds-gap-xs) var(--sgds-gap-md);
+  padding: var(--sgds-gap-xs) var(--sgds-gap-lg);
+  background: var(--ts-teal-dark);
+  color: var(--ts-on-dark);
+}
+
+.ts-side :focus-visible {
+  outline-color: #fff;
+}
+
+.ts-side p {
+  margin: 0;
+}
+
+.ts-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ts-control-height);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ts-brand:hover {
+  color: #fff;
+}
+
+.ts-side-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.ts-side-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sgds-gap-sm);
+  min-height: var(--ts-control-height);
+  padding-inline: 12px;
+  border-radius: var(--sgds-border-radius-md);
+  color: var(--ts-on-dark);
+  text-decoration: none;
+}
+
+.ts-side-nav a:hover {
+  background: #0c5069;
+  color: #fff;
+}
+
+.ts-side-nav a[aria-current="page"] {
+  background: #fff;
+  color: var(--ts-teal-dark);
+  font-weight: 600;
+}
+
+.ts-side-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-side-scan {
+  display: none;
+  font-size: 0.875rem;
+}
+
+.ts-side-scan-title {
+  color: #fff;
+  font-weight: 600;
+}
+
+.ts-side-scan a {
+  color: var(--ts-on-dark-accent);
 }
 
 .ts-user-menu {
   display: flex;
   align-items: center;
-  gap: var(--sgds-gap-md);
+  gap: var(--sgds-gap-xs);
+  margin-left: auto;
 }
 
 .ts-user {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .ts-user-name {
+  color: #fff;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .ts-user-role {
   font-size: 0.75rem;
-  color: var(--sgds-color-subtle);
+}
+
+.ts-side .ts-btn--ghost {
+  padding-inline: 12px;
+  color: var(--ts-on-dark-accent);
+}
+
+.ts-side .ts-btn--ghost:hover {
+  background: #0c5069;
+}
+
+@media (min-width: 1024px) {
+  .ts-app {
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .ts-side {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    box-sizing: border-box;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: var(--sgds-gap-sm);
+    padding: var(--sgds-gap-md) 12px;
+    overflow-y: auto;
+  }
+
+  .ts-brand {
+    padding-inline: 12px;
+  }
+
+  .ts-side-nav {
+    flex-direction: column;
+  }
+
+  .ts-side-scan {
+    display: block;
+    margin-top: auto;
+    padding: var(--sgds-gap-sm) 12px;
+    border-top: 1px solid var(--ts-dark-rule);
+  }
+
+  .ts-user-menu {
+    justify-content: space-between;
+    margin: 0;
+    padding: var(--sgds-gap-sm) 0 0 12px;
+    border-top: 1px solid var(--ts-dark-rule);
+  }
+
+  .ts-side-nav + .ts-user-menu {
+    margin-top: auto;
+  }
+}
+
+/* Six columns need the room that the bars and wide gaps take. */
+@media (max-width: 1279px) {
+  .ts-table .ts-track {
+    display: none;
+  }
+
+  .ts-table th,
+  .ts-table td {
+    padding-inline: 8px;
+  }
+}
+
+/* A stage with its bar of five steps. */
+.ts-stage {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.ts-track {
+  display: inline-flex;
+  align-self: center;
+  gap: 3px;
+}
+
+.ts-track > span {
+  width: 14px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--sgds-border-color-muted);
+}
+
+.ts-track > .ts-track-on {
+  background: var(--ts-teal);
 }
 
 .ts-bottom-nav {
@@ -377,10 +567,15 @@ textarea {
   white-space: nowrap;
 }
 
+.ts-chip--new {
+  border-color: var(--ts-rule);
+  background: #fdf0e2;
+  font-weight: 600;
+}
+
 @media (max-width: 767px) {
   :root {
     --ts-bottom-nav-height: 64px;
-    --sgds-mainnav-mobile-padding-x: var(--sgds-gap-md);
   }
 
   .ts-container {
@@ -445,8 +640,12 @@ textarea {
     flex-basis: 100%;
   }
 
-  .ts-main {
-    padding-bottom: calc(var(--sgds-gap-lg) + var(--ts-bottom-nav-height));
+  .ts-side {
+    padding-inline: var(--sgds-gap-md) var(--sgds-gap-xs);
+  }
+
+  .ts-side-nav {
+    display: none;
   }
 
   .ts-bottom-nav {

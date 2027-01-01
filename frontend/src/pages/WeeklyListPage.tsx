@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import type { JSX } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { ListEntryView, WeeklyList } from "../api/types";
 import { CopyButton } from "../components/CopyButton";
 import { ScoreHelp } from "../components/ScoreHelp";
+import { Stage } from "../components/Stage";
 import { countryName, formatDate, QueryState, usePageTitle } from "../components/common";
 import { Notice, PageHeader } from "../components/ui";
 import { dateText, entryText } from "../entry-text";
-import { useScrollToHash } from "../scroll";
+import { KEEP_SCROLL, useScrollToHash } from "../scroll";
+import { useWide } from "../wide";
 import "./WeeklyListPage.css";
 
 function statusLine(data: WeeklyList): JSX.Element {
@@ -56,6 +58,8 @@ function missingListReason(
   }
 }
 
+const PARTS = ["Advance", "Movement", "Reach"] as const;
+
 function Entry(props: { entry: ListEntryView }): JSX.Element {
   const entry = props.entry;
   const metaParts = [entry.publisher, entry.publisher_type];
@@ -66,8 +70,9 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
     { term: "Application", value: entry.application },
     { term: "Main limit", value: entry.main_limit },
   ];
+  const parts = { Advance: entry.advance, Movement: entry.movement, Reach: entry.reach };
   return (
-    <article id={`at-entry-${entry.id}`} tabIndex={-1} className="ts-card weekly-entry">
+    <article id={`at-entry-${entry.id}`} tabIndex={-1} className="weekly-entry">
       <div className="weekly-head">
         <span className="weekly-position">{entry.position}</span>
         <h2 className="weekly-title">
@@ -98,7 +103,10 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
       ) : null}
       <dl className="weekly-facts">
         {facts.map((fact) => (
-          <div key={fact.term} className="weekly-fact">
+          <div
+            key={fact.term}
+            className={fact.term === "Main limit" ? "weekly-fact weekly-fact--limit" : "weekly-fact"}
+          >
             <dt>{fact.term}</dt>
             {fact.value !== null && fact.value !== "" ? (
               <dd>{fact.value}</dd>
@@ -108,32 +116,66 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
           </div>
         ))}
       </dl>
-      <p className="weekly-tech">
-        <Link to={`/technologies/${entry.technology.id}`}>{entry.technology.name}</Link>
-        {entry.technology.is_new ? <span className="ts-chip">New</span> : null}
-        <span className="ts-chip">{entry.field}</span>
-      </p>
-      <p className="weekly-stages">
-        {`Stage in this publication: ${entry.stage} · Technology's overall stage: ${entry.technology_stage}`}
-      </p>
-      <p className="weekly-scores">
-        {`Score ${entry.score} of 100 · Advance ${entry.advance} · Movement ${entry.movement} · ` +
-          `Reach ${entry.reach}`}
-      </p>
-      <ScoreHelp />
-      <div className="weekly-foot">
-        <CopyButton
-          text={entryText(entry)}
-          label={`Copy for email: ${entry.title_english ?? entry.title}`}
-        />
-        <p className="weekly-msf">{`Link to MSF: ${entry.technology.msf_link ?? "Not labelled yet"}`}</p>
+      <CopyButton
+        text={entryText(entry)}
+        label={`Copy for email: ${entry.title_english ?? entry.title}`}
+      />
+      <div className="weekly-evidence">
+        <div className="weekly-scores">
+          <p className="weekly-score">
+            <span className="visually-hidden">Score </span>
+            <strong>{entry.score}</strong> of 100
+          </p>
+          <dl className="weekly-parts">
+            {PARTS.map((name) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>
+                  <span className="weekly-bar" aria-hidden="true">
+                    <span style={{ width: `${parts[name] * 20}%` }} />
+                  </span>
+                  {parts[name]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <dl className="weekly-about">
+          <div>
+            <dt>Technology</dt>
+            <dd className="weekly-tech">
+              <Link to={`/technologies/${entry.technology.id}`}>{entry.technology.name}</Link>
+              {entry.technology.is_new ? <span className="ts-chip ts-chip--new">New</span> : null}
+              <span className="ts-chip">{entry.field}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Stage in this publication</dt>
+            <dd>
+              <Stage name={entry.stage} />
+            </dd>
+          </div>
+          <div>
+            <dt>Technology's overall stage</dt>
+            <dd>
+              <Stage name={entry.technology_stage} />
+            </dd>
+          </div>
+          <div>
+            <dt>Link to MSF</dt>
+            <dd>{entry.technology.msf_link ?? "Not labelled yet"}</dd>
+          </div>
+        </dl>
       </div>
+      <ScoreHelp />
     </article>
   );
 }
 
 export default function WeeklyListPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { hash } = useLocation();
+  const wide = useWide();
   const week = searchParams.get("week");
   const list = useQuery({
     queryKey: ["list", week],
@@ -183,78 +225,100 @@ export default function WeeklyListPage(): JSX.Element {
     setSearchParams(next);
   }
 
-  return (
-    <div className="weekly-page">
-      <PageHeader
-        title="Weekly list"
-        subtitle={subtitle}
-        actions={
-          weeks.length > 1 ? (
-            <div className="ts-field weekly-week">
-              <label htmlFor="weekly-week">Week</label>
-              <select
-                id="weekly-week"
-                className="ts-select"
-                value={selectedWeek}
-                onChange={(event) => chooseWeek(event.target.value)}
-              >
-                {weeks.map((item) => (
-                  <option key={item} value={item}>
-                    {formatDate(item)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : undefined
-        }
-      />
+  const entries = data?.entries ?? [];
+  const selected = entries.find((entry) => hash === `#entry-${entry.id}`) ?? entries[0];
 
-      {data === undefined ? (
-        <QueryState
-          query={list}
-          notFound={{
-            message: "There is no list for that week.",
-            to: "/",
-            label: "Open the newest list",
-          }}
+  return (
+    <div className={entries.length > 0 ? "weekly-page weekly-page--split" : "weekly-page"}>
+      <div className="weekly-side">
+        <PageHeader
+          title="Weekly list"
+          subtitle={subtitle}
+          actions={
+            weeks.length > 1 ? (
+              <div className="ts-field weekly-week">
+                <label htmlFor="weekly-week">Week</label>
+                <select
+                  id="weekly-week"
+                  className="ts-select"
+                  value={selectedWeek}
+                  onChange={(event) => chooseWeek(event.target.value)}
+                >
+                  {weeks.map((item) => (
+                    <option key={item} value={item}>
+                      {formatDate(item)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : undefined
+          }
         />
-      ) : (
-        <>
-          {statusLine(data)}
-          {notice !== null ? (
-            <Notice>
-              <p>{notice}</p>
-            </Notice>
-          ) : null}
-          {data.entries.length === 0 ? (
-            <p className="ts-muted">No list yet. The first scan makes one.</p>
-          ) : (
-            <>
+
+        {data === undefined ? (
+          <QueryState
+            query={list}
+            notFound={{
+              message: "There is no list for that week.",
+              to: "/",
+              label: "Open the newest list",
+            }}
+          />
+        ) : (
+          <>
+            {statusLine(data)}
+            {notice !== null ? (
+              <Notice>
+                <p>{notice}</p>
+              </Notice>
+            ) : null}
+            {entries.length === 0 ? (
+              <p className="ts-muted">No list yet. The first scan makes one.</p>
+            ) : (
               <nav className="weekly-overview" aria-label="Publications in this list">
                 <ol>
-                  {data.entries.map((entry) => (
+                  {entries.map((entry) => (
                     <li key={entry.id}>
                       <span className="weekly-position">{entry.position}</span>
-                      <Link to={{ search: searchParams.toString(), hash: `entry-${entry.id}` }}>
-                        {entry.title_english ?? entry.title}
-                      </Link>
-                      <span className="weekly-overview-stage">{entry.stage}</span>
-                      <span className="weekly-overview-score">{`Score ${entry.score}`}</span>
+                      <div className="weekly-row">
+                        {/* Beside the list, choosing an entry changes the pane and leaves the page where it is. */}
+                        <Link
+                          to={{ search: searchParams.toString(), hash: `entry-${entry.id}` }}
+                          replace={wide}
+                          state={wide ? KEEP_SCROLL : undefined}
+                          aria-current={wide && entry === selected ? "true" : undefined}
+                        >
+                          {entry.title_english ?? entry.title}
+                        </Link>
+                        <span className="weekly-row-facts">
+                          <Stage name={entry.stage} />
+                          <span>{entry.field}</span>
+                          {entry.notes.length > 0 ? (
+                            <span className="weekly-care">Read with care</span>
+                          ) : null}
+                        </span>
+                      </div>
+                      <span className="weekly-overview-score">
+                        <span className="visually-hidden">Score </span>
+                        {entry.score}
+                      </span>
                     </li>
                   ))}
                 </ol>
               </nav>
-              <ol className="weekly-list">
-                {data.entries.map((entry) => (
-                  <li key={entry.id}>
-                    <Entry entry={entry} />
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
+      </div>
+      {entries.length > 0 ? (
+        <ol className="weekly-list">
+          {entries.map((entry) => (
+            <li key={entry.id} className={entry === selected ? "weekly-selected" : undefined}>
+              <Entry entry={entry} />
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </div>
   );
 }

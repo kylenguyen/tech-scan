@@ -1,5 +1,6 @@
 import "@govtechsg/sgds-web-component/themes/day.css";
 import "@govtechsg/sgds-web-component/css/fouc.css";
+import "@fontsource-variable/public-sans/index.css";
 import "./styles.css";
 
 import { StrictMode } from "react";

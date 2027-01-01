@@ -16,16 +16,18 @@ export function useScrollToTop(): void {
 
 /**
  * Opens a page at the element its address names, once `ready` is true: `#entry-42` names the element with id `at-entry-42`.
+ * A link with KEEP_SCROLL moves neither the page nor the focus.
  * With equal names, the browser would jump to the element on Back instead of restoring the position.
  */
 export function useScrollToHash(ready: boolean): void {
-  const { key, hash } = useLocation();
+  const { key, hash, state } = useLocation();
   const type = useNavigationType();
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!ready || handled.current === key) return;
     handled.current = key;
-    if (hash === "" || (type === "POP" && key !== "default")) return;
+    const keep = (state as { keepScroll?: boolean } | null)?.keepScroll === true;
+    if (hash === "" || keep || (type === "POP" && key !== "default")) return;
     const target = document.getElementById(`at-${hash.slice(1)}`);
     if (target === null) {
       window.scrollTo(0, 0);
@@ -33,5 +35,5 @@ export function useScrollToHash(ready: boolean): void {
     }
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "start" });
-  }, [ready, key, hash, type]);
+  }, [ready, key, hash, state, type]);
 }

@@ -1,3 +1,15 @@
+.scan-page {
+  box-sizing: border-box;
+  max-width: 1360px;
+  padding: var(--sgds-gap-lg);
+}
+
+@media (max-width: 767px) {
+  .scan-page {
+    padding: var(--sgds-gap-md);
+  }
+}
+
 .scan-new {
   margin-left: var(--sgds-gap-xs);
 }
@@ -8,8 +20,22 @@
 }
 
 .scan-tech-facts {
-  margin: 0 0 var(--sgds-gap-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sgds-gap-sm) var(--sgds-gap-xl);
+  margin: 0 0 var(--sgds-gap-md);
+  padding-block: var(--sgds-gap-sm);
+  border-block: 1px solid var(--sgds-border-color-muted);
+}
+
+.scan-tech-facts dt {
   color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+}
+
+.scan-tech-facts dd {
+  margin: 0;
+  font-weight: 600;
 }
 
 .scan-heading {

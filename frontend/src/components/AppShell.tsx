@@ -1,44 +1,81 @@
-import { useEffect, useRef, type JSX } from "react";
+import type { JSX } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { SgdsMainnav, SgdsMainnavItem } from "@govtechsg/sgds-web-component/react";
+import { api } from "../api/client";
+import type { WeeklyList } from "../api/types";
 import { useAuth } from "../auth";
 import { useScrollToTop } from "../scroll";
+import { formatDate } from "./common";
 import { Button } from "./ui";
+
+/** The last scan, in the sidebar of a wide screen. Narrower screens have it on the weekly list itself. */
+function ScanStatus(props: { list: WeeklyList }): JSX.Element {
+  const scan = props.list.last_scan;
+  const { failed } = props.list.sources;
+  if (scan === null) return <p className="ts-side-scan">No scans yet</p>;
+  return (
+    <div className="ts-side-scan">
+      <p className="ts-side-scan-title">
+        {scan.status === "running"
+          ? `Scan running since ${formatDate(scan.started_at)}`
+          : `Last scan ${formatDate(scan.finished_at ?? scan.started_at)}`}
+      </p>
+      {scan.status !== "running" ? (
+        <p>{scan.status === "failed" ? "Did not finish" : `${scan.new_publications} new publications`}</p>
+      ) : null}
+      {failed > 0 ? (
+        <p>
+          <Link to="/sources?status=failed">
+            {`${failed} ${failed === 1 ? "source" : "sources"} failed`}
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export function AppShell(): JSX.Element {
   const { user, signOut } = useAuth();
   useScrollToTop();
   const { pathname } = useLocation();
-  const isWeekly = pathname === "/";
-  const isTechnologies = pathname.startsWith("/technologies");
-  const isSources = pathname === "/sources";
-  const nav = useRef<HTMLElement & { hide(): Promise<void> }>(null);
+  // The same queries as the pages, so the sidebar adds no request on a page that already makes one.
+  const list = useQuery({ queryKey: ["list", null], queryFn: () => api.weeklyList(null) }).data;
+  const technologies = useQuery({ queryKey: ["technologies"], queryFn: api.technologies }).data;
 
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") void nav.current?.hide();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
+  const pages = [
+    { to: "/", name: "Weekly list", current: pathname === "/", count: list?.entries.length },
+    {
+      to: "/technologies",
+      name: "Technologies",
+      current: pathname.startsWith("/technologies"),
+      count: technologies?.technologies.length,
+    },
+    { to: "/sources", name: "Sources", current: pathname === "/sources", count: list?.sources.total },
+  ];
 
   return (
-    <>
+    <div className="ts-app">
       <a className="ts-skip-link" href="#main">
         Skip to content
       </a>
-      <SgdsMainnav ref={nav} brandHref="/" expand="lg">
-        <span slot="brand">Tech Scan</span>
-        <SgdsMainnavItem active={isWeekly}>
-          <Link to="/">Weekly list</Link>
-        </SgdsMainnavItem>
-        <SgdsMainnavItem active={isTechnologies}>
-          <Link to="/technologies">Technologies</Link>
-        </SgdsMainnavItem>
-        <SgdsMainnavItem active={isSources}>
-          <Link to="/sources">Sources</Link>
-        </SgdsMainnavItem>
-        <div slot="end" className="ts-user-menu">
+      <header className="ts-side">
+        <Link to="/" className="ts-brand">
+          Tech Scan
+        </Link>
+        <nav className="ts-side-nav" aria-label="Main">
+          {pages.map((page) => (
+            <Link key={page.to} to={page.to} aria-current={page.current ? "page" : undefined}>
+              {page.name}
+              {page.count !== undefined ? (
+                <span className="ts-side-count" aria-hidden="true">
+                  {page.count}
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+        {list !== undefined ? <ScanStatus list={list} /> : null}
+        <div className="ts-user-menu">
           <span className="ts-user">
             <span className="ts-user-name">{user?.username}</span>
             {user && user.username.toLowerCase() !== user.role ? (
@@ -47,15 +84,17 @@ export function AppShell(): JSX.Element {
           </span>
           <Button variant="ghost" onClick={() => void signOut()}>Sign out</Button>
         </div>
-      </SgdsMainnav>
-      <main id="main" className="ts-container ts-main">
+      </header>
+      <main id="main" className="ts-main">
         <Outlet />
       </main>
       <nav className="ts-bottom-nav" aria-label="Quick navigation">
-        <Link to="/" aria-current={isWeekly ? "page" : undefined}>Weekly list</Link>
-        <Link to="/technologies" aria-current={isTechnologies ? "page" : undefined}>Technologies</Link>
-        <Link to="/sources" aria-current={isSources ? "page" : undefined}>Sources</Link>
+        {pages.map((page) => (
+          <Link key={page.to} to={page.to} aria-current={page.current ? "page" : undefined}>
+            {page.name}
+          </Link>
+        ))}
       </nav>
-    </>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import type { TechnologyPublication } from "../api/types";
 import { countryName, formatDate, QueryState, usePageTitle } from "../components/common";
 import { ScoreHelp } from "../components/ScoreHelp";
+import { Stage } from "../components/Stage";
 import { PageHeader } from "../components/ui";
 import "./scan-pages.css";
 
@@ -93,9 +94,22 @@ export default function TechnologyPage(): JSX.Element {
         />
       ) : (
         <>
-          <p className="scan-tech-facts">
-            {`Technology's overall stage: ${data.stage} · Field: ${data.field} · Link to MSF: ${msfLink}`}
-          </p>
+          <dl className="scan-tech-facts">
+            <div>
+              <dt>Technology's overall stage</dt>
+              <dd>
+                <Stage name={data.stage} />
+              </dd>
+            </div>
+            <div>
+              <dt>Field</dt>
+              <dd>{data.field}</dd>
+            </div>
+            <div>
+              <dt>Link to MSF</dt>
+              <dd>{msfLink}</dd>
+            </div>
+          </dl>
           <ScoreHelp />
           <section className="ts-section">
             <h2 className="scan-heading">{`Checked publications (${checked.length})`}</h2>

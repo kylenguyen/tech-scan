@@ -1,9 +1,9 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../App";
 import { countryName, formatDate } from "../components/common";
-import { source, technologyDetail, weeklyList } from "./scan-fixtures";
+import { source, technologyDetail, technologyRow, weeklyList } from "./scan-fixtures";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
 
 function renderSignedIn(route: string, routes: Parameters<typeof mockApi>[0]) {
@@ -89,22 +89,26 @@ describe("app shell and routing", () => {
     expect(screen.getAllByText("reviewer")).toHaveLength(1);
   });
 
-  it("Escape closes the phone menu", async () => {
-    renderSignedIn("/", {
-      "GET /api/list": json(weeklyList()),
+  it("shows the last scan and how much each page holds", async () => {
+    renderSignedIn("/sources", {
+      "GET /api/list": json(weeklyList({ sources: { total: 6, failed: 1 } })),
+      "GET /api/technologies": json({ technologies: [technologyRow(), technologyRow({ id: 4 })] }),
+      "GET /api/sources": json({ sources: [source()] }),
     });
-    await screen.findAllByRole("link", { name: "Sources" });
 
-    const hide = vi.fn(async () => {});
-    const mainnav = document.querySelector("sgds-mainnav") as HTMLElement & {
-      hide: () => Promise<void>;
-    };
-    mainnav.hide = hide;
-
-    fireEvent.keyDown(document.body, { key: "a" });
-    expect(hide).not.toHaveBeenCalled();
-    fireEvent.keyDown(document.body, { key: "Escape" });
-    expect(hide).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Last scan 6 Jan 2027")).toBeInTheDocument();
+    expect(screen.getByText("7 new publications")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1 source failed" })).toHaveAttribute(
+      "href",
+      "/sources?status=failed",
+    );
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    expect(nav.getByRole("link", { name: "Weekly list" })).toHaveTextContent("Weekly list1");
+    await waitFor(() =>
+      expect(nav.getByRole("link", { name: "Technologies" })).toHaveTextContent("Technologies2"),
+    );
+    expect(nav.getByRole("link", { name: "Sources" })).toHaveTextContent("Sources6");
+    expect(nav.getByRole("link", { name: "Sources" })).toHaveAttribute("aria-current", "page");
   });
 
   it("bottom navigation marks the current page", async () => {

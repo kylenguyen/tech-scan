@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import WeeklyListPage from "../pages/WeeklyListPage";
 import { listEntry, weeklyList } from "./scan-fixtures";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
@@ -12,7 +12,22 @@ function mockSignedIn(list: ReturnType<typeof weeklyList>): void {
   });
 }
 
+/** The value beside a term of a description list. */
+function valueOf(item: { getAllByText: typeof screen.getAllByText }, term: string): Element | null {
+  return item.getAllByText(term, { selector: "dt" })[0].nextElementSibling;
+}
+
+function stubWidth(wide: boolean): void {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: wide,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
 describe("Weekly list page", () => {
+  beforeEach(() => stubWidth(false));
+
   it("shows each publication with its source, technology and claims", async () => {
     const entry = listEntry({
       title: "Quantum link trial in the city",
@@ -34,7 +49,7 @@ describe("Weekly list page", () => {
       await screen.findByText("Week of 4 Jan 2027 · 1 publication"),
     ).toBeInTheDocument();
 
-    const article = container.querySelector("article.ts-card") as HTMLElement;
+    const article = container.querySelector("article.weekly-entry") as HTMLElement;
     expect(article).not.toBeNull();
     const item = within(article);
     expect(item.getByText("1")).toBeInTheDocument();
@@ -52,19 +67,19 @@ describe("Weekly list page", () => {
     const techLink = item.getByRole("link", { name: "Quantum networking" });
     expect(techLink).toHaveAttribute("href", "/technologies/3");
     expect(item.getByText("Networks")).toHaveClass("ts-chip");
-    expect(
-      item.getByText("Stage in this publication: Prototype · Technology's overall stage: Prototype"),
-    ).toBeInTheDocument();
+    expect(valueOf(item, "Stage in this publication")).toHaveTextContent(/^Prototype$/);
+    expect(valueOf(item, "Technology's overall stage")).toHaveTextContent(/^Prototype$/);
     expect(item.getByText("What is new")).toBeInTheDocument();
     expect(item.getByText("It links two quantum computers across the city.")).toBeInTheDocument();
     expect(item.getByText("Application")).toBeInTheDocument();
     expect(item.getByText("Secure data links")).toBeInTheDocument();
     expect(item.getByText("Main limit")).toBeInTheDocument();
     expect(item.getByText("Needs a direct line of sight.")).toBeInTheDocument();
-    expect(
-      item.getByText("Score 72 of 100 · Advance 4 · Movement 3 · Reach 3"),
-    ).toBeInTheDocument();
-    expect(item.getByText("Link to MSF: Direct")).toBeInTheDocument();
+    expect(article).toHaveTextContent("Score 72 of 100");
+    expect(valueOf(item, "Advance")).toHaveTextContent(/^4$/);
+    expect(valueOf(item, "Movement")).toHaveTextContent(/^3$/);
+    expect(valueOf(item, "Reach")).toHaveTextContent(/^3$/);
+    expect(valueOf(item, "Link to MSF")).toHaveTextContent(/^Direct$/);
   });
 
   it("says what the publication does not say", async () => {
@@ -120,7 +135,8 @@ describe("Weekly list page", () => {
     expect(
       item.getByText("Example Journal · Peer-reviewed journal · United Kingdom · found 3 Jan 2027"),
     ).toBeInTheDocument();
-    expect(item.getByText("Link to MSF: Not labelled yet")).toBeInTheDocument();
+    expect(valueOf(item, "Link to MSF")).toHaveTextContent(/^Not labelled yet$/);
+    expect(screen.getByText("Read with care")).toBeInTheDocument();
     expect(item.getByText("State media.")).toBeInTheDocument();
     expect(item.getByText("Company research.")).toBeInTheDocument();
   });
@@ -301,7 +317,9 @@ describe("Weekly list page", () => {
     expect(within(overview).getByRole("link", { name: "Second title" })).toBeInTheDocument();
     expect(within(overview).getByText("Trial")).toBeInTheDocument();
     expect(within(overview).getByText("Early use")).toBeInTheDocument();
-    expect(within(overview).getByText("Score 72")).toBeInTheDocument();
+    expect(within(overview).getByText("72")).toHaveTextContent("Score 72");
+    expect(within(overview).queryByText("Read with care")).not.toBeInTheDocument();
+    expect(links[0]).not.toHaveAttribute("aria-current");
     const articles = container.querySelectorAll("article");
     expect(articles).toHaveLength(2);
     expect(articles[0]).toHaveAttribute("id", "at-entry-42");
@@ -323,6 +341,55 @@ describe("Weekly list page", () => {
       expect(article).toHaveFocus();
     });
     expect(document.getElementById("entry-43")).toBeNull();
+  });
+
+  it("shows the chosen entry beside the list on a wide screen", async () => {
+    stubWidth(true);
+    const user = userEvent.setup();
+    const entries = [
+      listEntry({ id: 42, position: 1, title: "First title" }),
+      listEntry({ id: 43, position: 2, title: "Second title" }),
+    ];
+    mockSignedIn(weeklyList({ entries }));
+
+    const { container } = renderWithProviders(<WeeklyListPage />, { route: "/" });
+    const overview = within(
+      await screen.findByRole("navigation", { name: "Publications in this list" }),
+    );
+    const first = overview.getByRole("link", { name: "First title" });
+    const second = overview.getByRole("link", { name: "Second title" });
+    const chosen = () =>
+      [...container.querySelectorAll(".weekly-selected article")].map((article) => article.id);
+
+    expect(first).toHaveAttribute("aria-current", "true");
+    expect(chosen()).toEqual(["at-entry-42"]);
+
+    await user.click(second);
+    expect(second).toHaveAttribute("aria-current", "true");
+    expect(first).not.toHaveAttribute("aria-current");
+    expect(chosen()).toEqual(["at-entry-43"]);
+    expect(second).toHaveFocus();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("jumps to the entry on a narrow screen", async () => {
+    const user = userEvent.setup();
+    const entries = [
+      listEntry({ id: 42, position: 1, title: "First title" }),
+      listEntry({ id: 43, position: 2, title: "Second title" }),
+    ];
+    mockSignedIn(weeklyList({ entries }));
+
+    renderWithProviders(<WeeklyListPage />, { route: "/" });
+    const overview = within(
+      await screen.findByRole("navigation", { name: "Publications in this list" }),
+    );
+    await user.click(overview.getByRole("link", { name: "Second title" }));
+
+    const article = document.getElementById("at-entry-43");
+    expect(article).toHaveFocus();
+    expect(article?.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it("shows warnings before what is new", async () => {
