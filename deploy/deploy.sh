@@ -139,7 +139,7 @@ if [[ -f "$DB" ]]; then
   find "$DATA_DIR/backups" -name 'techscan-*.db' | sort -r | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm --
 fi
 
-# Create or migrate the tables, load the seed sources and queries, and switch off those no longer listed.
+# Create or migrate the tables, load the publishers and technologies, and switch off those no longer listed.
 if ! (cd backend && TECHSCAN_DATA_DIR="$DATA_DIR" node src/cli.ts seed); then
   log "migrating or loading the seed failed; rolling back to ${prev:0:7}"
   restore

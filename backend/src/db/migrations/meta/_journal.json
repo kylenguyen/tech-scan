@@ -29,6 +29,13 @@
       "when": 1798799145006,
       "tag": "0003_emerging_scan",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798804478752,
+      "tag": "0004_remove_product_scan",
+      "breakpoints": true
     }
   ]
 }
