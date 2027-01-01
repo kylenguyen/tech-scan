@@ -7,8 +7,8 @@
 # ($HOST_SSH, default ~/workspace/sovrin/hosts/sovrin/tools/host-ssh.sh) and runs there, so push REF first.
 # Run on as1 itself, or with --here, it deploys on the current host.
 # The clone lives at ~/apps/tech-scan, checked out detached at REF. State lives in ~/apps/techscan-data and
-# config in ~/apps/techscan.env. The database is backed up before every restart. If the service does not
-# come up, the previous commit and the backup are restored.
+# config in ~/apps/techscan.env. The service is stopped while the database is backed up and migrated. If that
+# fails or the service does not come up, the previous commit and the backup are restored.
 
 set -euo pipefail
 
@@ -113,22 +113,40 @@ fi
 systemctl --user enable --quiet "$UNIT"
 
 backup=""
+restore() {
+  systemctl --user stop "$UNIT" || true
+  build "$prev"
+  cp deploy/tech-scan.service "$UNIT_DIR/$UNIT"
+  systemctl --user daemon-reload
+  if [[ -n "$backup" ]]; then
+    rm -f "$DB-wal" "$DB-shm"
+    cp "$backup" "$DB"
+  fi
+  systemctl --user start "$UNIT"
+}
+
+# Migrations can drop columns the running version reads, so nothing may use the database until the restart.
+systemctl --user stop "$UNIT"
+
 if [[ -f "$DB" ]]; then
   backup="$DATA_DIR/backups/techscan-$(date +%Y%m%d-%H%M%S)-${prev:0:7}.db"
-  node -e 'const {DatabaseSync}=require("node:sqlite");const [src,dst]=process.argv.slice(1);const d=new DatabaseSync(src);d.prepare("VACUUM INTO ?").run(dst);d.close()' "$DB" "$backup"
+  if ! node -e 'const {DatabaseSync}=require("node:sqlite");const [src,dst]=process.argv.slice(1);const d=new DatabaseSync(src);d.prepare("VACUUM INTO ?").run(dst);d.close()' "$DB" "$backup"; then
+    backup=""
+    restore
+    die "database backup failed; restarted ${prev:0:7}"
+  fi
   log "database backup: $backup"
   find "$DATA_DIR/backups" -name 'techscan-*.db' | sort -r | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm --
 fi
 
-# Create or migrate the tables, then add new seed sources, queries and Singapore tools and update changed ones.
-# Migrations only add to the database, so the running version keeps working until the restart.
+# Create or migrate the tables, load the seed sources and queries, and switch off those no longer listed.
 if ! (cd backend && TECHSCAN_DATA_DIR="$DATA_DIR" node src/cli.ts seed); then
-  log "loading the seed failed; rolling back to ${prev:0:7}"
-  build "$prev"
-  die "deploy of $ref failed; the service was not restarted"
+  log "migrating or loading the seed failed; rolling back to ${prev:0:7}"
+  restore
+  die "deploy of $ref failed; restored ${prev:0:7} and the database backup"
 fi
 
-systemctl --user restart "$UNIT"
+systemctl --user start "$UNIT"
 
 healthy() {
   local i
@@ -147,15 +165,7 @@ if ! healthy; then
     die "$UNIT is not healthy at $HEALTH_URL"
   fi
   log "$UNIT is not healthy; rolling back to ${prev:0:7}"
-  systemctl --user stop "$UNIT"
-  build "$prev"
-  cp deploy/tech-scan.service "$UNIT_DIR/$UNIT"
-  systemctl --user daemon-reload
-  if [[ -n "$backup" ]]; then
-    cp "$backup" "$DB"
-    rm -f "$DB-wal" "$DB-shm"
-  fi
-  systemctl --user start "$UNIT"
+  restore
   die "deploy of $ref failed; restored ${prev:0:7} and the database backup"
 fi
 
