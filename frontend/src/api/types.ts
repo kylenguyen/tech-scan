@@ -17,6 +17,7 @@ export type ListEntryView = {
   technology: TechnologyLink;
   field: string;
   stage: string;
+  technology_stage: string;
   whats_new: string;
   application: string | null;
   main_limit: string | null;
@@ -27,18 +28,23 @@ export type ListEntryView = {
   notes: string[];
 };
 
+export type ThisWeek = {
+  week_start: string;
+  status: "listed" | "running" | "failed" | "not_scanned" | "nothing_passed";
+};
+
 export type LastScan = {
   status: "running" | "success" | "failed";
   started_at: string;
   finished_at: string | null;
-  feeds_read: number;
-  feeds_failed: number;
   new_publications: number;
 };
 
 export type WeeklyList = {
   week_start: string | null;
   weeks: string[];
+  this_week: ThisWeek;
+  sources: { total: number; failed: number };
   entries: ListEntryView[];
   last_scan: LastScan | null;
 };
