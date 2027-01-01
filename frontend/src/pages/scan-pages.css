@@ -1,0 +1,63 @@
+.scan-table-wrap {
+  overflow-x: auto;
+}
+
+.scan-table {
+  min-width: 720px;
+}
+
+.scan-new {
+  margin-left: var(--sgds-gap-xs);
+}
+
+.scan-back {
+  display: inline-block;
+  margin-bottom: var(--sgds-gap-xs);
+}
+
+.scan-tech-facts {
+  margin: 0 0 var(--sgds-gap-md);
+  color: var(--sgds-color-subtle);
+}
+
+.scan-publications {
+  display: grid;
+  gap: var(--sgds-gap-md);
+}
+
+.scan-publication-title {
+  margin: 0 0 var(--sgds-gap-xs);
+  font-size: 1.125rem;
+}
+
+.scan-publication p {
+  margin-block: var(--sgds-gap-xs);
+}
+
+.scan-publication-meta {
+  font-size: 0.875rem;
+}
+
+.scan-publication-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-latest-note {
+  margin-top: var(--sgds-gap-md);
+}
+
+.scan-status {
+  font-weight: 600;
+}
+
+.scan-source-errors {
+  margin: var(--sgds-gap-xs) 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--sgds-color-subtle);
+}
+
+.scan-source-note {
+  margin-top: var(--sgds-gap-md);
+  font-size: 0.875rem;
+}
