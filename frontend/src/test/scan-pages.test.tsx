@@ -484,14 +484,16 @@ describe("Scan pages", () => {
       await screen.findByRole("heading", { level: 1, name: "Sources" }),
     ).toBeInTheDocument();
     const table = await screen.findByRole("table");
-    expect(screen.getByText("4 sources · 1 failed · 1 quiet")).toBeInTheDocument();
+    expect(
+      screen.getByText("4 sources · 1 failed · 1 quiet · 1 not read yet · 1 working"),
+    ).toBeInTheDocument();
 
     const rows = within(table).getAllByRole("row");
     expect(within(rows[0]).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
       "Source",
+      "Status",
       "Type",
       "Country",
-      "Status",
       "Last new item",
       "Note",
     ]);
@@ -521,11 +523,8 @@ describe("Scan pages", () => {
     expect(within(rows[3]).getByText("Quiet")).toBeInTheDocument();
     expect(within(rows[3]).getByText("Monthly")).toBeInTheDocument();
     expect(within(rows[4]).getByText("Not read yet")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Failed: could not be read in the last scan. Quiet: nothing new for 60 days.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("could not be read in the last scan")).toBeInTheDocument();
+    expect(screen.getByText("nothing new for 60 days")).toBeInTheDocument();
   });
 
   it("counts only what there is to count", async () => {
@@ -542,7 +541,7 @@ describe("Scan pages", () => {
 
     const table = await screen.findByRole("table");
     expect(within(table).getByText("One")).toBeInTheDocument();
-    expect(screen.getByText("2 sources")).toBeInTheDocument();
+    expect(screen.getByText("2 sources · 1 not read yet · 1 working")).toBeInTheDocument();
     expect(screen.queryByText(/0 failed/)).not.toBeInTheDocument();
     expect(screen.queryByText(/0 quiet/)).not.toBeInTheDocument();
   });
