@@ -529,7 +529,7 @@ From "Before deployment" and "Decisions made" in the proposal.
   - In `config-db.test.ts`: "uses the defaults" and "reads the environment" use `maxFetchPerRun`, as in step 6.
 - verify:
   1. `cd backend && npx vitest run test/cli.test.ts test/config-db.test.ts` → expect: exit 0, `7 passed`
-  2. `cd backend && d=$(mktemp -d) && node test/demo-db.ts "$d" && node test/demo-db.ts "$d"; echo "exit $?"` → expect: `Demo database ready:`, a line ending `: 2 publications`, a line ending `: 5 publications`, then `already exists` and `exit 1`
+  2. `cd backend && d=$(mktemp -d) && node test/demo-db.ts "$d" && node test/demo-db.ts "$d"; echo "exit $?"` → expect: exit 0, `Demo database ready:`, a line ending `: 2 publications`, a line ending `: 5 publications`, then `already exists` and a last line that shows the second call returned 1
   3. `cd backend && npm run typecheck && npm run lint && npm test` → expect: exit 0, no failed tests
 - gate:
   1. `cd backend && TECHSCAN_DATA_DIR=/tmp/techscan-live node src/cli.ts seed` → expect: exit 0, `Seeded 134 publishers, 182 feeds and 51 technologies, switched off 0`
