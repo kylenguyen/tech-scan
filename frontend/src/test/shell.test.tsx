@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../App";
-import { countryName, formatDate, formatPercent } from "../components/common";
+import { countryName, formatDate } from "../components/common";
 import { source, technologyDetail, weeklyList } from "./scan-fixtures";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
 
@@ -164,6 +164,5 @@ describe("app shell and routing", () => {
     expect(countryName("INT")).toBe("International");
     expect(formatDate("2026-12-21T03:00:00Z")).toBe("21 Dec 2026");
     expect(formatDate("2026-12-21")).toBe("21 Dec 2026");
-    expect(formatPercent(0.72)).toBe("72%");
   });
 });
