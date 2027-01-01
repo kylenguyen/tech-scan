@@ -11,8 +11,8 @@ import { tempDir, testDb } from "./helpers.ts";
 describe("seed loader", () => {
   it("loads the default seed", () => {
     const db = testDb();
-    expect(loadSeed(db)).toEqual({ sources: 16, queries: 40, disabled: 0 });
-    expect(db.select().from(sources).all()).toHaveLength(16);
+    expect(loadSeed(db)).toEqual({ sources: 17, queries: 40, disabled: 0 });
+    expect(db.select().from(sources).all()).toHaveLength(17);
     expect(db.select().from(queries).all()).toHaveLength(40);
   });
 
@@ -20,7 +20,7 @@ describe("seed loader", () => {
     const db = testDb();
     loadSeed(db);
     loadSeed(db);
-    expect(db.select().from(sources).all()).toHaveLength(16);
+    expect(db.select().from(sources).all()).toHaveLength(17);
     expect(db.select().from(queries).all()).toHaveLength(40);
   });
 
@@ -48,11 +48,11 @@ describe("seed loader", () => {
     loadSeed(db);
     const path = join(tempDir(), "sources.yaml");
     writeFileSync(path, `- {name: "AbilityNet", url: "https://abilitynet.org.uk/rss.xml", country: GB, language: en}\n`);
-    expect(loadSeed(db, path).disabled).toBe(15);
+    expect(loadSeed(db, path).disabled).toBe(16);
     const on = () => db.select().from(sources).where(eq(sources.enabled, true)).all();
     expect(on().map((row) => row.name)).toEqual(["AbilityNet"]);
     expect(loadSeed(db).disabled).toBe(0);
-    expect(on()).toHaveLength(16);
+    expect(on()).toHaveLength(17);
   });
 
   it("lists the tools already used in Singapore", () => {
