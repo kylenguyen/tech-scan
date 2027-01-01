@@ -2,10 +2,12 @@ import { useEffect, useRef, type JSX } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { SgdsMainnav, SgdsMainnavItem } from "@govtechsg/sgds-web-component/react";
 import { useAuth } from "../auth";
+import { useScrollToTop } from "../scroll";
 import { Button } from "./ui";
 
 export function AppShell(): JSX.Element {
   const { user, signOut } = useAuth();
+  useScrollToTop();
   const { pathname } = useLocation();
   const isWeekly = pathname === "/";
   const isTechnologies = pathname.startsWith("/technologies");
