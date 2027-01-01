@@ -284,6 +284,10 @@ textarea {
     padding: var(--sgds-gap-md);
   }
 
+  .ts-main {
+    padding-bottom: calc(var(--sgds-gap-lg) + var(--ts-bottom-nav-height));
+  }
+
   .ts-bottom-nav {
     display: flex;
     position: fixed;
