@@ -1,0 +1,277 @@
+technologies:
+  # AI systems
+  - name: "AI agents acting for citizens"
+    field: ai
+    description: "Software that plans and completes tasks for a person, such as filling in forms or making bookings."
+    stage: early_use
+    msf_link: direct
+  - name: "Controls for AI agents"
+    field: ai
+    description: "Rules, sandboxes and logs that limit what an AI agent may do, some backed by mathematical proof."
+    stage: early_use
+    msf_link: possible
+  - name: "AI therapy chatbots"
+    field: ai
+    description: "Chatbots built to deliver counselling methods, with human escalation for people at risk."
+    stage: trial
+    msf_link: direct
+  - name: "AI analysis of psychological state from speech or text"
+    field: ai
+    description: "Models that estimate depression or distress from how a person speaks or writes."
+    stage: prototype
+    msf_link: direct
+  - name: "Affective computing and emotion recognition"
+    field: ai
+    description: "Systems that infer emotion from face, voice or body signals."
+    stage: prototype
+    msf_link: possible
+  - name: "AI companions"
+    field: ai
+    description: "Chatbots and toys designed to form an ongoing relationship with the user."
+    stage: early_use
+    msf_link: direct
+  - name: "AI persuasion and manipulation"
+    field: ai
+    description: "The ability of language models to change people's views or behaviour, by design or by accident."
+    stage: early_use
+    msf_link: possible
+  - name: "Machine learning for early child development signs"
+    field: ai
+    description: "Models that look for signs of autism or delay in video or eye movement."
+    stage: trial
+    msf_link: direct
+  - name: "Causal machine learning for intervention choice"
+    field: ai
+    description: "Models that estimate what effect an action would have, not only what is likely to happen."
+    stage: prototype
+    msf_link: possible
+  - name: "Machine unlearning"
+    field: ai
+    description: "Removing the influence of specific data from a trained model without retraining it."
+    stage: lab
+    msf_link: possible
+
+  # Security and privacy
+  - name: "Post-quantum cryptography"
+    field: security
+    description: "Encryption built on maths that quantum computers are not expected to break."
+    stage: standard
+    msf_link: possible
+  - name: "AI-run cyberattacks"
+    field: security
+    description: "AI agents that find and exploit weaknesses with little human direction."
+    stage: early_use
+    msf_link: possible
+  - name: "AI-assisted code breaking"
+    field: security
+    description: "AI models that find mathematical weaknesses in encryption."
+    stage: lab
+    msf_link: possible
+  - name: "Prompt injection and AI agent attacks"
+    field: security
+    description: "Hidden instructions in content that hijack an AI tool reading it."
+    stage: early_use
+    msf_link: possible
+  - name: "Confidential computing"
+    field: security
+    description: "Hardware that keeps data protected while it is being processed."
+    stage: early_use
+    msf_link: possible
+  - name: "Homomorphic encryption"
+    field: security
+    description: "Calculating on data while it stays encrypted."
+    stage: prototype
+    msf_link: possible
+  - name: "Secure multi-party computation"
+    field: security
+    description: "Several parties computing a shared result without revealing their own data."
+    stage: prototype
+    msf_link: possible
+  - name: "Federated learning"
+    field: security
+    description: "Training a shared model where the data sits, instead of pooling the data."
+    stage: early_use
+    msf_link: possible
+  - name: "Synthetic data for sensitive records"
+    field: security
+    description: "Artificial records that keep the patterns of real ones."
+    stage: early_use
+    msf_link: possible
+  - name: "AI agents that bait scammers"
+    field: security
+    description: "AI characters that keep scammers talking and collect evidence."
+    stage: early_use
+    msf_link: possible
+
+  # Quantum
+  - name: "Quantum computing"
+    field: quantum
+    description: "Computers that use quantum effects to solve certain problems far faster. Error correction is the main hurdle."
+    stage: prototype
+    msf_link: none
+  - name: "Quantum networks"
+    field: quantum
+    description: "Links that carry quantum signals between many users over long distances."
+    stage: prototype
+    msf_link: none
+  - name: "Quantum key distribution"
+    field: quantum
+    description: "Sharing encryption keys with light, so that eavesdropping can be detected."
+    stage: trial
+    msf_link: none
+  - name: "Quantum sensing"
+    field: quantum
+    description: "Very precise measurement of magnetic fields, motion or time using quantum effects."
+    stage: trial
+    msf_link: none
+  - name: "Quantum machine learning"
+    field: quantum
+    description: "Running machine learning on quantum computers. No proven advantage on ordinary data."
+    stage: lab
+    msf_link: none
+  - name: "Quantum location verification"
+    field: quantum
+    description: "Proving where a person or device is, using entangled light."
+    stage: lab
+    msf_link: none
+
+  # Robotics
+  - name: "Robots that plan with language models"
+    field: robotics
+    description: "Robots that use a language model to plan a task, act and explain the result."
+    stage: trial
+    msf_link: possible
+  - name: "Humanoid robots"
+    field: robotics
+    description: "General-purpose robots shaped like people. Many tasks still need a remote human pilot."
+    stage: early_use
+    msf_link: possible
+  - name: "Socially assistive robots"
+    field: robotics
+    description: "Robots that support people through company, prompts and conversation."
+    stage: trial
+    msf_link: direct
+  - name: "Physically assistive home robots"
+    field: robotics
+    description: "Robots that help with lifting, dressing, feeding or fetching."
+    stage: prototype
+    msf_link: direct
+  - name: "Soft exosuits and wearable robots"
+    field: robotics
+    description: "Powered clothing or frames that support walking or lifting."
+    stage: trial
+    msf_link: direct
+
+  # Human-machine interfaces
+  - name: "Visual implants"
+    field: interfaces
+    description: "Implants that send images from a camera to the eye or brain."
+    stage: early_use
+    msf_link: direct
+  - name: "Nerve-connected bionic limbs"
+    field: interfaces
+    description: "Artificial limbs controlled by nerve signals, with touch sent back to the user."
+    stage: trial
+    msf_link: direct
+  - name: "Brain-computer interfaces"
+    field: interfaces
+    description: "Devices that turn brain signals into commands for a computer."
+    stage: trial
+    msf_link: possible
+  - name: "Silent speech and speech neuroprostheses"
+    field: interfaces
+    description: "Turning attempted or silent speech into text or a voice."
+    stage: trial
+    msf_link: direct
+  - name: "AI sign language translation"
+    field: interfaces
+    description: "Converting sign language to speech or text, and back."
+    stage: prototype
+    msf_link: direct
+  - name: "Tactile and haptic communication devices"
+    field: interfaces
+    description: "Devices that convey information through touch."
+    stage: prototype
+    msf_link: direct
+  - name: "Everyday augmented reality glasses"
+    field: interfaces
+    description: "Glasses of ordinary size that overlay text or images on what the wearer sees."
+    stage: prototype
+    msf_link: possible
+  - name: "Consumer brain-sensing devices and neurorights"
+    field: interfaces
+    description: "Headsets that record brain signals, and the emerging rules on who may use that data."
+    stage: early_use
+    msf_link: possible
+
+  # Sensing
+  - name: "Contactless sensing by radio waves"
+    field: sensing
+    description: "Tracking breathing, movement or falls from reflected radio waves."
+    stage: prototype
+    msf_link: direct
+  - name: "Chip-scale optical clocks"
+    field: sensing
+    description: "Extremely precise clocks small enough for a chip, for timing and navigation without GPS."
+    stage: lab
+    msf_link: none
+  - name: "Digital phenotyping"
+    field: sensing
+    description: "Inferring health or mood from how a person uses a phone or wearable."
+    stage: prototype
+    msf_link: possible
+
+  # Computing hardware
+  - name: "In-memory and analog computing"
+    field: hardware
+    description: "Chips that calculate inside the memory, cutting the energy used to move data."
+    stage: prototype
+    msf_link: none
+  - name: "Neuromorphic and on-device AI"
+    field: hardware
+    description: "Brain-inspired chips that run AI on very little power, without the cloud."
+    stage: early_use
+    msf_link: possible
+
+  # Networks
+  - name: "Phone networks from the sky"
+    field: networks
+    description: "Satellites and high-altitude airships that connect directly to ordinary phones."
+    stage: trial
+    msf_link: none
+
+  # Digital trust and media
+  - name: "Content provenance and AI watermarking"
+    field: trust
+    description: "Labels and hidden marks that show how an image, video or recording was made."
+    stage: standard
+    msf_link: possible
+  - name: "Zero-knowledge proofs and verifiable credentials"
+    field: trust
+    description: "Proving a fact, such as age or eligibility, without revealing the details behind it."
+    stage: early_use
+    msf_link: direct
+  - name: "Voice cloning"
+    field: trust
+    description: "Copying a person's voice from a short recording."
+    stage: early_use
+    msf_link: possible
+  - name: "Digital likenesses of the dead"
+    field: trust
+    description: "Chatbots and avatars that imitate someone who has died."
+    stage: early_use
+    msf_link: possible
+  - name: "Immersive worlds and child safety"
+    field: trust
+    description: "Virtual reality spaces, and ways to detect and prevent harm in them."
+    stage: early_use
+    msf_link: possible
+
+  # Simulation
+  - name: "Social digital twins and agent-based policy simulation"
+    field: simulation
+    description: "Simulated populations of AI agents used to test a policy or service."
+    stage: lab
+    msf_link: possible
+
+not_followed: []

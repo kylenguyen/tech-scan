@@ -1,0 +1,1072 @@
+# United States
+- name: "NIST"
+  homepage: "https://www.nist.gov/news-events/news"
+  type: government
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.nist.gov/news-events/news/rss.xml"}
+    - {kind: feed, url: "https://www.nist.gov/news-events/information%20technology/rss.xml"}
+- name: "DARPA"
+  homepage: "https://www.darpa.mil/news"
+  type: government
+  country: US
+  language: en
+  note: "Defence research, so many items will not apply"
+  feeds:
+    - {kind: feed, url: "https://www.darpa.mil/rss.xml"}
+- name: "CISA"
+  homepage: "https://www.cisa.gov/news-events/news"
+  type: government
+  country: US
+  language: en
+  note: "Cyber security agency"
+  feeds:
+    - {kind: feed, url: "https://www.cisa.gov/news.xml"}
+- name: "National Science Foundation"
+  homepage: "https://www.nsf.gov/news"
+  type: government
+  country: US
+  language: en
+  note: "Summary only"
+  feeds:
+    - {kind: feed, url: "https://www.nsf.gov/rss/rss_www_news.xml"}
+- name: "Government Accountability Office"
+  homepage: "https://www.gao.gov/"
+  type: government
+  country: US
+  language: en
+  note: "Technology assessments for Congress. Summary only"
+  feeds:
+    - {kind: feed, url: "https://www.gao.gov/rss/reports.xml"}
+- name: "White House"
+  homepage: "https://www.whitehouse.gov/ostp/"
+  type: government
+  country: US
+  language: en
+  note: "National technology plans, mixed with other news"
+  feeds:
+    - {kind: feed, url: "https://www.whitehouse.gov/news/feed/"}
+- name: "NASA, technology"
+  homepage: "https://www.nasa.gov/technology/"
+  type: government
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.nasa.gov/technology/feed/"}
+- name: "ARPA-H"
+  homepage: "https://arpa-h.gov/news-and-events"
+  type: government
+  country: US
+  language: en
+  note: "Health research agency"
+  feeds:
+    - {kind: feed, url: "https://arpa-h.gov/rss.xml"}
+- name: "Lawrence Berkeley National Laboratory"
+  homepage: "https://newscenter.lbl.gov/"
+  type: research_institute
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://newscenter.lbl.gov/feed/"}
+- name: "Los Alamos National Laboratory"
+  homepage: "https://www.lanl.gov/media/news"
+  type: research_institute
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.lanl.gov/rss.xml"}
+- name: "Sandia National Laboratories"
+  homepage: "https://newsreleases.sandia.gov/"
+  type: research_institute
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://newsreleases.sandia.gov/feed/"}
+- name: "MIT News"
+  homepage: "https://news.mit.edu/"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://news.mit.edu/rss/research"}
+    - {kind: feed, url: "https://news.mit.edu/rss/topic/artificial-intelligence2"}
+    - {kind: feed, url: "https://news.mit.edu/rss/topic/assistive-technology"}
+    - {kind: page, url: "https://news.mit.edu/topic/robotics", links: '/20\d{2}/'}
+    - {kind: feed, url: "https://news.mit.edu/rss/topic/quantum-computing"}
+    - {kind: feed, url: "https://news.mit.edu/rss/topic/computers"}
+    - {kind: feed, url: "https://news.mit.edu/rss/topic/cyber-security"}
+- name: "Stanford Engineering"
+  homepage: "https://engineering.stanford.edu/news"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: page, url: "https://engineering.stanford.edu/news", links: '/news/(?!topic|collection)[a-z]'}
+- name: "Stanford HAI"
+  homepage: "https://hai.stanford.edu/news"
+  type: university
+  country: US
+  language: en
+  note: "Human-centred AI institute"
+  feeds:
+    - {kind: page, url: "https://hai.stanford.edu/news", links: '/news/[a-z]'}
+- name: "UC Berkeley"
+  homepage: "https://news.berkeley.edu/"
+  type: university
+  country: US
+  language: en
+  note: "Includes its AI research lab"
+  feeds:
+    - {kind: feed, url: "https://news.berkeley.edu/feed/"}
+    - {kind: feed, url: "https://bair.berkeley.edu/blog/feed.xml"}
+- name: "Carnegie Mellon University"
+  homepage: "https://www.cmu.edu/news/"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.cmu.edu/news/feeds/news.rss"}
+- name: "Caltech"
+  homepage: "https://www.caltech.edu/about/news"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.caltech.edu/about/news/rss"}
+- name: "Georgia Tech"
+  homepage: "https://news.gatech.edu/"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://news.gatech.edu/rss.xml"}
+- name: "Harvard Engineering"
+  homepage: "https://seas.harvard.edu/news"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: page, url: "https://seas.harvard.edu/news", links: '/news/[a-z]'}
+- name: "Penn Engineering"
+  homepage: "https://blog.seas.upenn.edu/"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://blog.seas.upenn.edu/feed/"}
+- name: "University of Washington"
+  homepage: "https://www.washington.edu/news/"
+  type: university
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.washington.edu/news/feed/"}
+- name: "CSET, Georgetown University"
+  homepage: "https://cset.georgetown.edu/"
+  type: research_institute
+  country: US
+  language: en
+  note: "Policy analysis of emerging technology"
+  feeds:
+    - {kind: feed, url: "https://cset.georgetown.edu/feed/"}
+- name: "RAND"
+  homepage: "https://www.rand.org/pubs.html"
+  type: research_institute
+  country: US
+  language: en
+  note: "Policy analysis. Summary only"
+  feeds:
+    - {kind: feed, url: "https://www.rand.org/pubs/new.xml"}
+- name: "MIT Technology Review"
+  homepage: "https://www.technologyreview.com/"
+  type: media
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.technologyreview.com/feed/"}
+- name: "IEEE Spectrum"
+  homepage: "https://spectrum.ieee.org/"
+  type: media
+  country: US
+  language: en
+  note: "Magazine of the engineering society IEEE"
+  feeds:
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/feed.rss"}
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/topic/robotics.rss"}
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/topic/biomedical.rss"}
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss"}
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/topic/semiconductors.rss"}
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/topic/telecommunications.rss"}
+    - {kind: feed, url: "https://spectrum.ieee.org/feeds/topic/computing.rss"}
+- name: "Scientific American"
+  homepage: "https://www.scientificamerican.com/"
+  type: media
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "http://rss.sciam.com/ScientificAmerican-Global"}
+- name: "Physics Magazine"
+  homepage: "https://physics.aps.org/"
+  type: media
+  country: US
+  language: en
+  note: "American Physical Society. Summary only"
+  feeds:
+    - {kind: feed, url: "https://feeds.aps.org/rss/recent/physics.xml"}
+- name: "Quanta Magazine"
+  homepage: "https://www.quantamagazine.org/"
+  type: media
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.quantamagazine.org/feed/"}
+- name: "WIRED"
+  homepage: "https://www.wired.com/"
+  type: media
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.wired.com/feed/rss"}
+    - {kind: feed, url: "https://www.wired.com/feed/category/security/latest/rss"}
+    - {kind: feed, url: "https://www.wired.com/feed/category/science/latest/rss"}
+- name: "Ars Technica"
+  homepage: "https://arstechnica.com/"
+  type: media
+  country: US
+  language: en
+  note: "Summary only"
+  feeds:
+    - {kind: feed, url: "https://feeds.arstechnica.com/arstechnica/technology-lab"}
+- name: "The New York Times, technology"
+  homepage: "https://www.nytimes.com/section/technology"
+  type: media
+  country: US
+  language: en
+  note: "Headline and summary only. Subscription"
+  feeds:
+    - {kind: feed, url: "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"}
+- name: "The Wall Street Journal, technology"
+  homepage: "https://www.wsj.com/tech"
+  type: media
+  country: US
+  language: en
+  note: "Headline and summary only. Subscription"
+  feeds:
+    - {kind: feed, url: "https://feeds.content.dowjones.io/public/rss/RSSWSJD"}
+- name: "IBM Research"
+  homepage: "https://research.ibm.com/blog"
+  type: company_research
+  country: US
+  language: en
+  note: "Company announcement"
+  feeds:
+    - {kind: feed, url: "https://research.ibm.com/rss"}
+- name: "Microsoft Research"
+  homepage: "https://www.microsoft.com/en-us/research/"
+  type: company_research
+  country: US
+  language: en
+  note: "Company announcement"
+  feeds:
+    - {kind: feed, url: "https://www.microsoft.com/en-us/research/feed/"}
+- name: "Google Research"
+  homepage: "https://research.google/blog/"
+  type: company_research
+  country: US
+  language: en
+  note: "Company announcement"
+  feeds:
+    - {kind: feed, url: "https://research.google/blog/rss/"}
+
+# Europe, excluding the UK
+- name: "European Commission, digital"
+  homepage: "https://digital-strategy.ec.europa.eu/en/news"
+  type: government
+  country: EU
+  language: en
+  feeds:
+    - {kind: feed, url: "https://digital-strategy.ec.europa.eu/en/rss.xml"}
+- name: "European Commission, research"
+  homepage: "https://research-and-innovation.ec.europa.eu/news_en"
+  type: government
+  country: EU
+  language: en
+  note: "Includes Horizon Magazine"
+  feeds:
+    - {kind: feed, url: "https://research-and-innovation.ec.europa.eu/node/2/rss_en"}
+    - {kind: page, url: "https://projects.research-and-innovation.ec.europa.eu/en/horizon-magazine", links: '/horizon-magazine/(?!topics|about|republish)[a-z]'}
+- name: "EC Joint Research Centre"
+  homepage: "https://joint-research-centre.ec.europa.eu/jrc-news-and-updates_en"
+  type: government
+  country: EU
+  language: en
+  feeds:
+    - {kind: feed, url: "https://joint-research-centre.ec.europa.eu/node/2/rss_en"}
+- name: "ENISA"
+  homepage: "https://www.enisa.europa.eu/news"
+  type: government
+  country: EU
+  language: en
+  note: "Cyber security agency"
+  feeds:
+    - {kind: page, url: "https://www.enisa.europa.eu/news", links: 'eu/news/'}
+- name: "European Data Protection Supervisor"
+  homepage: "https://www.edps.europa.eu/"
+  type: government
+  country: EU
+  language: en
+  note: "Publishes reports on emerging technology and privacy"
+  feeds:
+    - {kind: feed, url: "https://www.edps.europa.eu/feed/news_en"}
+- name: "European Space Agency, technology"
+  homepage: "https://www.esa.int/Enabling_Support/Space_Engineering_Technology"
+  type: government
+  country: EU
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.esa.int/rssfeed/Technology"}
+- name: "Quantum Flagship"
+  homepage: "https://qt.eu/news"
+  type: government
+  country: EU
+  language: en
+  note: "Quantum programme"
+  feeds:
+    - {kind: page, url: "https://qt.eu/news", links: '/news/.+'}
+- name: "Fraunhofer"
+  homepage: "https://www.fraunhofer.de/en/press.html"
+  type: research_institute
+  country: DE
+  language: en
+  note: "Applied research"
+  feeds:
+    - {kind: feed, url: "https://www.fraunhofer.de/en/rss/press.rss"}
+- name: "Max Planck Society"
+  homepage: "https://www.mpg.de/en"
+  type: research_institute
+  country: DE
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.mpg.de/en/research.rss"}
+- name: "Technical University of Munich"
+  homepage: "https://www.tum.de/en/news-and-events/all-news"
+  type: university
+  country: DE
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.tum.de/en/news.rss"}
+- name: "Karlsruhe Institute of Technology"
+  homepage: "https://www.kit.edu/kit/english/press_releases.php"
+  type: university
+  country: DE
+  language: en
+  feeds:
+    - {kind: feed, url: "https://kit.edu/english/pi.rss"}
+- name: "RWTH Aachen"
+  homepage: "https://www.rwth-aachen.de/"
+  type: university
+  country: DE
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.rwth-aachen.de/cms/root/Die-RWTH/Aktuell/~uma/Pressemitteilungen/lidx/1/?rss=1&dateid=1"}
+- name: "MERICS"
+  homepage: "https://merics.org/en"
+  type: research_institute
+  country: DE
+  language: en
+  note: "Independent analysis of China's technology policy"
+  feeds:
+    - {kind: feed, url: "https://merics.org/en/rss"}
+- name: "CEA-Leti"
+  homepage: "https://www.leti-cea.com/"
+  type: research_institute
+  country: FR
+  language: en
+  note: "Chips and sensors"
+  feeds:
+    - {kind: page, url: "https://www.leti-cea.com/cea-tech/leti/english", links: '/(Press%20release|News)/'}
+- name: "CNRS News"
+  homepage: "https://news.cnrs.fr/"
+  type: research_institute
+  country: FR
+  language: en
+  feeds:
+    - {kind: feed, url: "https://news.cnrs.fr/rss"}
+- name: "Inria"
+  homepage: "https://www.inria.fr/en/news"
+  type: research_institute
+  country: FR
+  language: en
+  note: "Computing"
+  feeds:
+    - {kind: feed, url: "https://www.inria.fr/en/rss/recherche/evenements"}
+- name: "France 24, business and technology"
+  homepage: "https://www.france24.com/en/business-tech/"
+  type: media
+  country: FR
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.france24.com/en/business-tech/rss"}
+- name: "Euronews Next"
+  homepage: "https://www.euronews.com/next"
+  type: media
+  country: FR
+  language: en
+  note: "France-based, covers all of Europe"
+  feeds:
+    - {kind: feed, url: "https://www.euronews.com/rss?level=vertical&name=next"}
+- name: "QuTech"
+  homepage: "https://qutech.nl/news/"
+  type: research_institute
+  country: NL
+  language: en
+  note: "Quantum"
+  feeds:
+    - {kind: feed, url: "https://qutech.nl/feed/"}
+- name: "imec"
+  homepage: "https://www.imec-int.com/en"
+  type: research_institute
+  country: BE
+  language: en
+  note: "Chips"
+  feeds:
+    - {kind: feed, url: "https://www.imec-int.com/rss.xml"}
+- name: "ETH Zurich"
+  homepage: "https://ethz.ch/en/news-and-events/eth-news/news.html"
+  type: university
+  country: CH
+  language: en
+  feeds:
+    - {kind: page, url: "https://ethz.ch/en/news-and-events/eth-news/news.html", links: '/news/20\d{2}/'}
+- name: "EPFL"
+  homepage: "https://actu.epfl.ch/"
+  type: university
+  country: CH
+  language: en
+  feeds:
+    - {kind: feed, url: "https://actu.epfl.ch/feeds/rss/mediacom/en/"}
+- name: "TU Wien"
+  homepage: "https://www.tuwien.at/en/tu-wien/news"
+  type: university
+  country: AT
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.tuwien.at/en/tu-wien/news", links: '/news/[a-z]'}
+- name: "University of Innsbruck"
+  homepage: "https://www.uibk.ac.at/en/newsroom/"
+  type: university
+  country: AT
+  language: en
+  note: "Strong in quantum"
+  feeds:
+    - {kind: feed, url: "https://www.uibk.ac.at/en/newsroom/news.atom"}
+- name: "University of Vienna"
+  homepage: "https://medienportal.univie.ac.at/en/media/"
+  type: university
+  country: AT
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.univie.ac.at/en/news", links: '/en/news/.*detail/'}
+- name: "VTT"
+  homepage: "https://www.vttresearch.com/en/news-and-ideas"
+  type: research_institute
+  country: FI
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.vttresearch.com/en/rss.xml"}
+- name: "Chalmers"
+  homepage: "https://www.chalmers.se/en/current/news/"
+  type: university
+  country: SE
+  language: en
+  feeds:
+    - {kind: feed, url: "https://news.cision.com/chalmers/ListItems?format=rss"}
+- name: "KTH"
+  homepage: "https://www.kth.se/en/aktuellt/nyheter"
+  type: university
+  country: SE
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.kth.se/en/om/nyheter/centrala-nyheter?rss=news"}
+- name: "Italian Institute of Technology"
+  homepage: "https://opentalk.iit.it/en/"
+  type: research_institute
+  country: IT
+  language: en
+  note: "Robotics"
+  feeds:
+    - {kind: feed, url: "https://opentalk.iit.it/en/feed/"}
+
+# United Kingdom
+- name: "National Cyber Security Centre"
+  homepage: "https://www.ncsc.gov.uk/"
+  type: government
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml"}
+- name: "AI Security Institute"
+  homepage: "https://www.aisi.gov.uk/blog"
+  type: government
+  country: GB
+  language: en
+  note: "Tests the most capable AI models"
+  feeds:
+    - {kind: page, url: "https://www.aisi.gov.uk/blog", links: '/blog/'}
+- name: "Department for Science, Innovation and Technology"
+  homepage: "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology"
+  type: government
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology.atom"}
+- name: "UK Research and Innovation"
+  homepage: "https://www.ukri.org/news/"
+  type: government
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.ukri.org/news/feed/"}
+- name: "Parliamentary Office of Science and Technology"
+  homepage: "https://post.parliament.uk/"
+  type: government
+  country: GB
+  language: en
+  note: "Summary only"
+  feeds:
+    - {kind: feed, url: "https://post.parliament.uk/feed/"}
+- name: "University of Cambridge"
+  homepage: "https://www.cam.ac.uk/research/news"
+  type: university
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.cam.ac.uk/news/feed"}
+- name: "Imperial College London"
+  homepage: "https://www.imperial.ac.uk/news/"
+  type: university
+  country: GB
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.imperial.ac.uk/news/", links: '/news/articles/[a-z]'}
+- name: "University of Bristol"
+  homepage: "https://www.bristol.ac.uk/news/"
+  type: university
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.bristol.ac.uk/news/news-feed.rss"}
+- name: "University of Manchester"
+  homepage: "https://www.manchester.ac.uk/about/news/"
+  type: university
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.manchester.ac.uk/about/news/tagfeed/en/tags/headlines"}
+- name: "The Economist, science and technology"
+  homepage: "https://www.economist.com/science-and-technology"
+  type: media
+  country: GB
+  language: en
+  note: "Headline and summary only. Subscription"
+  feeds:
+    - {kind: feed, url: "https://www.economist.com/science-and-technology/rss.xml"}
+- name: "Financial Times, technology"
+  homepage: "https://www.ft.com/technology"
+  type: media
+  country: GB
+  language: en
+  note: "Headline and summary only. Subscription"
+  feeds:
+    - {kind: feed, url: "https://www.ft.com/technology?format=rss"}
+- name: "BBC, technology"
+  homepage: "https://www.bbc.co.uk/news/technology"
+  type: media
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://feeds.bbci.co.uk/news/technology/rss.xml"}
+- name: "The Guardian, technology"
+  homepage: "https://www.theguardian.com/technology"
+  type: media
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.theguardian.com/technology/rss"}
+- name: "New Scientist, technology"
+  homepage: "https://www.newscientist.com/subject/technology/"
+  type: media
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.newscientist.com/subject/technology/feed/"}
+- name: "Physics World"
+  homepage: "https://physicsworld.com/"
+  type: media
+  country: GB
+  language: en
+  note: "Institute of Physics"
+  feeds:
+    - {kind: feed, url: "https://physicsworld.com/feed/"}
+
+# Japan
+- name: "RIKEN"
+  homepage: "https://www.riken.jp/en/news_pubs/research_news/"
+  type: research_institute
+  country: JP
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.riken.jp/en/feed/riken_research_feed/"}
+- name: "NICT"
+  homepage: "https://www.nict.go.jp/en/press/"
+  type: research_institute
+  country: JP
+  language: en
+  note: "National institute for communications technology"
+  feeds:
+    - {kind: page, url: "https://www.nict.go.jp/en/press/", links: '/en/press/20'}
+- name: "Science Japan (JST)"
+  homepage: "https://sj.jst.go.jp/"
+  type: government
+  country: JP
+  language: en
+  note: "News service of the national science agency"
+  feeds:
+    - {kind: feed, url: "https://sj.jst.go.jp/feed/rss.xml"}
+- name: "Japan Digital Agency"
+  homepage: "https://www.digital.go.jp/en/news"
+  type: government
+  country: JP
+  language: ja
+  note: "In Japanese"
+  feeds:
+    - {kind: feed, url: "https://www.digital.go.jp/rss/news.xml"}
+- name: "National Institute of Informatics"
+  homepage: "https://www.nii.ac.jp/en/news/"
+  type: research_institute
+  country: JP
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.nii.ac.jp/en/news/rss.xml"}
+- name: "University of Tokyo"
+  homepage: "https://www.u-tokyo.ac.jp/focus/en/press/"
+  type: university
+  country: JP
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.u-tokyo.ac.jp/focus/en/press/feed.rdf"}
+- name: "Kyoto University"
+  homepage: "https://www.kyoto-u.ac.jp/en/research-news"
+  type: university
+  country: JP
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.kyoto-u.ac.jp/en/rss.xml"}
+- name: "Institute of Science Tokyo"
+  homepage: "https://www.isct.ac.jp/en/news"
+  type: university
+  country: JP
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.isct.ac.jp/en/rss.xml"}
+- name: "Tohoku University"
+  homepage: "https://www.tohoku.ac.jp/en/press/"
+  type: university
+  country: JP
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.tohoku.ac.jp/en/press/", links: '/en/press/.+html'}
+- name: "Waseda University"
+  homepage: "https://www.waseda.jp/top/en/news"
+  type: university
+  country: JP
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.waseda.jp/top/en/feed"}
+- name: "Okinawa Institute of Science and Technology"
+  homepage: "https://www.oist.jp/news-center"
+  type: university
+  country: JP
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.oist.jp/news-center", links: '/news-center/(news|press-releases)/20'}
+- name: "Nikkei Asia"
+  homepage: "https://asia.nikkei.com/Business/Technology"
+  type: media
+  country: JP
+  language: en
+  note: "Full articles need a subscription"
+  feeds:
+    - {kind: feed, url: "https://asia.nikkei.com/rss/feed/nar"}
+- name: "NTT"
+  homepage: "https://group.ntt/en/newsrelease/"
+  type: company_research
+  country: JP
+  language: en
+  note: "Company announcement"
+  feeds:
+    - {kind: feed, url: "https://group.ntt/en/newsrelease/rss/release.rdf"}
+- name: "Fujitsu Research"
+  homepage: "https://blog.fltech.dev/"
+  type: company_research
+  country: JP
+  language: ja
+  note: "Company announcement, in Japanese"
+  feeds:
+    - {kind: feed, url: "https://blog.fltech.dev/feed"}
+
+# China and Hong Kong
+- name: "Chinese Academy of Sciences"
+  homepage: "https://english.cas.cn/newsroom/"
+  type: research_institute
+  country: CN
+  language: en
+  note: "China's largest research body"
+  feeds:
+    - {kind: page, url: "https://english.cas.cn/newsroom/", links: '/newsroom/.*/20\d{4}/'}
+    - {kind: page, url: "https://english.cas.cn/newsroom/cas-in-media/", links: '/newsroom/.*/20\d{4}/'}
+- name: "Xinhua, science pages"
+  homepage: "https://english.news.cn/list/china-science.htm"
+  type: state_media
+  country: CN
+  language: en
+  note: "Use for official plans and announcements. Performance claims need a second source"
+  feeds:
+    - {kind: page, url: "https://english.news.cn/list/china-science.htm", links: '/20\d{6}/'}
+- name: "China Daily, technology pages"
+  homepage: "https://www.chinadaily.com.cn/business/tech"
+  type: state_media
+  country: CN
+  language: en
+  note: "Use for official plans and announcements. Performance claims need a second source"
+  feeds:
+    - {kind: page, url: "https://www.chinadaily.com.cn/business/tech", links: '/a/20\d{4}/'}
+- name: "South China Morning Post, technology"
+  homepage: "https://www.scmp.com/tech"
+  type: media
+  country: HK
+  language: en
+  note: "Full articles need a subscription"
+  feeds:
+    - {kind: feed, url: "https://www.scmp.com/rss/36/feed"}
+- name: "South China Morning Post, science"
+  homepage: "https://www.scmp.com/news/china/science"
+  type: media
+  country: HK
+  language: en
+  note: "Full articles need a subscription"
+  feeds:
+    - {kind: feed, url: "https://www.scmp.com/rss/318202/feed"}
+- name: "Hong Kong Polytechnic University"
+  homepage: "https://www.polyu.edu.hk/en/media/media-releases/"
+  type: university
+  country: HK
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.polyu.edu.hk/en/media/media-releases/", links: '/media-releases/20\d{2}/'}
+- name: "Hong Kong University of Science and Technology"
+  homepage: "https://hkust.edu.hk/news"
+  type: university
+  country: HK
+  language: en
+  feeds:
+    - {kind: feed, url: "https://hkust.edu.hk/rss.xml"}
+- name: "National Science Review"
+  homepage: "https://academic.oup.com/nsr"
+  type: journal
+  country: CN
+  language: en
+  note: "Summary only"
+  feeds:
+    - {kind: feed, url: "https://academic.oup.com/rss/site_5332/3198.xml"}
+- name: "Light: Science & Applications"
+  homepage: "https://www.nature.com/lsa/"
+  type: journal
+  country: CN
+  language: en
+  note: "Chinese journal published with Springer Nature"
+  feeds:
+    - {kind: feed, url: "https://www.nature.com/lsa.rss"}
+- name: "Microsystems & Nanoengineering"
+  homepage: "https://www.nature.com/micronano/"
+  type: journal
+  country: CN
+  language: en
+  note: "Chinese journal published with Springer Nature"
+  feeds:
+    - {kind: feed, url: "https://www.nature.com/micronano.rss"}
+
+# South Korea
+- name: "KAIST"
+  homepage: "https://news.kaist.ac.kr/newsen/html/news/"
+  type: university
+  country: KR
+  language: en
+  feeds:
+    - {kind: page, url: "https://news.kaist.ac.kr/newsen/html/news/?GotoPage=1", links: 'mng_no='}
+    - {kind: page, url: "https://news.kaist.ac.kr/newsen/html/news/?GotoPage=2", links: 'mng_no='}
+- name: "KIST"
+  homepage: "https://kist.re.kr/eng/newscenter/latest-research-news.do"
+  type: research_institute
+  country: KR
+  language: en
+  note: "Only 1 item could be read in the test"
+  feeds:
+    - {kind: page, url: "https://kist.re.kr/eng/newscenter/latest-research-news.do", links: 'mode=view'}
+- name: "KRISS"
+  homepage: "https://www.kriss.re.kr/eng/"
+  type: research_institute
+  country: KR
+  language: en
+  note: "National measurement institute"
+  feeds:
+    - {kind: page, url: "https://www.kriss.re.kr/eng/", links: 'act=view'}
+- name: "UNIST"
+  homepage: "https://news.unist.ac.kr/"
+  type: university
+  country: KR
+  language: ko
+  note: "In Korean"
+  feeds:
+    - {kind: page, url: "https://www.unist.ac.kr/unist/index.do", links: 'resualt\.do'}
+- name: "ETRI Journal"
+  homepage: "https://onlinelibrary.wiley.com/journal/22337326"
+  type: journal
+  country: KR
+  language: en
+  note: "Journal of the national electronics institute. Summary only"
+  feeds:
+    - {kind: feed, url: "https://onlinelibrary.wiley.com/feed/22337326/most-recent"}
+- name: "Korea.net, science and technology"
+  homepage: "https://www.korea.net/NewsFocus/Sci-Tech"
+  type: government
+  country: KR
+  language: en
+  note: "Official government news"
+  feeds:
+    - {kind: feed, url: "https://www.korea.net/koreanet/rss/news/7"}
+- name: "Yonhap News Agency, business"
+  homepage: "https://en.yna.co.kr/"
+  type: media
+  country: KR
+  language: en
+  note: "National news agency"
+  feeds:
+    - {kind: feed, url: "https://en.yna.co.kr/RSS/economy-finance.xml"}
+- name: "The Korea Herald, business"
+  homepage: "https://www.koreaherald.com/"
+  type: media
+  country: KR
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.koreaherald.com/rss/kh_Business"}
+- name: "Korea JoongAng Daily, technology"
+  homepage: "https://koreajoongangdaily.joins.com/section/business/tech"
+  type: media
+  country: KR
+  language: en
+  feeds:
+    - {kind: page, url: "https://koreajoongangdaily.joins.com/section/business/tech", links: '/(business|tech)/'}
+
+# Singapore
+- name: "A*STAR Research"
+  homepage: "https://research.a-star.edu.sg/"
+  type: research_institute
+  country: SG
+  language: en
+  feeds:
+    - {kind: feed, url: "https://research.a-star.edu.sg/feed/"}
+- name: "Cyber Security Agency"
+  homepage: "https://www.csa.gov.sg/news-events/press-releases"
+  type: government
+  country: SG
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.csa.gov.sg/news-events/press-releases/rss.xml"}
+- name: "GovTech"
+  homepage: "https://www.tech.gov.sg/technews/"
+  type: government
+  country: SG
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.tech.gov.sg/technews/rss.xml"}
+- name: "National University of Singapore"
+  homepage: "https://news.nus.edu.sg/"
+  type: university
+  country: SG
+  language: en
+  feeds:
+    - {kind: feed, url: "https://news.nus.edu.sg/feed/"}
+- name: "The Straits Times, technology"
+  homepage: "https://www.straitstimes.com/tech"
+  type: media
+  country: SG
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.straitstimes.com/tech", links: 'com/tech/'}
+
+# Other countries
+- name: "Institute for Quantum Computing, Waterloo"
+  homepage: "https://uwaterloo.ca/institute-for-quantum-computing/news"
+  type: research_institute
+  country: CA
+  language: en
+  feeds:
+    - {kind: feed, url: "https://uwaterloo.ca/institute-for-quantum-computing/news/news.xml"}
+- name: "Mila"
+  homepage: "https://mila.quebec/en/news"
+  type: research_institute
+  country: CA
+  language: en
+  note: "AI. Summary only"
+  feeds:
+    - {kind: feed, url: "https://mila.quebec/en/rss.xml"}
+- name: "University of Toronto"
+  homepage: "https://www.utoronto.ca/news"
+  type: university
+  country: CA
+  language: en
+  feeds:
+    - {kind: page, url: "https://www.utoronto.ca/news", links: 'ca/news/[a-z]'}
+- name: "Digitimes"
+  homepage: "https://www.digitimes.com/"
+  type: media
+  country: TW
+  language: en
+  note: "Chip industry"
+  feeds:
+    - {kind: feed, url: "https://www.digitimes.com/rss/daily.xml"}
+
+# International bodies and journals
+- name: "OECD.AI"
+  homepage: "https://oecd.ai/en/wonk"
+  type: international_body
+  country: INT
+  language: en
+  feeds:
+    - {kind: feed, url: "https://wp.oecd.ai/feed/"}
+- name: "International Telecommunication Union"
+  homepage: "https://www.itu.int/hub/"
+  type: international_body
+  country: INT
+  language: en
+  note: "UN agency"
+  feeds:
+    - {kind: feed, url: "https://www.itu.int/hub/feed/"}
+- name: "Internet Engineering Task Force"
+  homepage: "https://www.ietf.org/blog/"
+  type: international_body
+  country: INT
+  language: en
+  note: "Internet standards"
+  feeds:
+    - {kind: feed, url: "https://www.ietf.org/blog/feed/"}
+- name: "World Wide Web Consortium"
+  homepage: "https://www.w3.org/news/"
+  type: international_body
+  country: INT
+  language: en
+  note: "Web standards"
+  feeds:
+    - {kind: feed, url: "https://www.w3.org/news/feed/"}
+- name: "International Federation of Robotics"
+  homepage: "https://ifr.org/ifr-press-releases"
+  type: international_body
+  country: INT
+  language: en
+  note: "Industry body. Use for figures"
+  feeds:
+    - {kind: page, url: "https://ifr.org/ifr-press-releases", links: '/news/'}
+- name: "Asia Research News"
+  homepage: "https://www.asiaresearchnews.com/"
+  type: university_releases
+  country: INT
+  language: en
+  note: "Official releases from Asian universities that publish no feed of their own"
+  feeds:
+    - {kind: feed, url: "https://www.asiaresearchnews.com/newsfeed"}
+- name: "Nature"
+  homepage: "https://www.nature.com/nature"
+  type: journal
+  country: INT
+  language: en
+  feeds:
+    - {kind: feed, url: "https://www.nature.com/nature.rss"}
+- name: "Ten more Nature journals"
+  homepage: "https://www.nature.com/siteindex"
+  type: journal
+  country: INT
+  language: en
+  note: "Electronics, Machine Intelligence, Communications, Computational Science, Biomedical Engineering, Photonics, Nanotechnology, Materials, Physics, Reviews Electrical Engineering"
+  feeds:
+    - {kind: feed, name: "Nature Electronics", url: "https://www.nature.com/natelectron.rss"}
+    - {kind: feed, name: "Nature Machine Intelligence", url: "https://www.nature.com/natmachintell.rss"}
+    - {kind: feed, name: "Nature Communications", url: "https://www.nature.com/ncomms.rss"}
+    - {kind: feed, name: "Nature Computational Science", url: "https://www.nature.com/natcomputsci.rss"}
+    - {kind: feed, name: "Nature Biomedical Engineering", url: "https://www.nature.com/natbiomedeng.rss"}
+    - {kind: feed, name: "Nature Photonics", url: "https://www.nature.com/nphoton.rss"}
+    - {kind: feed, name: "Nature Nanotechnology", url: "https://www.nature.com/nnano.rss"}
+    - {kind: feed, name: "Nature Materials", url: "https://www.nature.com/nmat.rss"}
+    - {kind: feed, name: "Nature Physics", url: "https://www.nature.com/nphys.rss"}
+    - {kind: feed, name: "Nature Reviews Electrical Engineering", url: "https://www.nature.com/natrevelectreng.rss"}
+- name: "Five specialist Nature Portfolio journals"
+  homepage: "https://www.nature.com/siteindex"
+  type: journal
+  country: INT
+  language: en
+  note: "Communications Engineering and the npj titles on quantum, digital medicine, robotics and flexible electronics"
+  feeds:
+    - {kind: feed, name: "Communications Engineering", url: "https://www.nature.com/commseng.rss"}
+    - {kind: feed, name: "npj Quantum Information", url: "https://www.nature.com/npjqi.rss"}
+    - {kind: feed, name: "npj Digital Medicine", url: "https://www.nature.com/npjdigitalmed.rss"}
+    - {kind: feed, name: "npj Robotics", url: "https://www.nature.com/npjrobot.rss"}
+    - {kind: feed, name: "npj Flexible Electronics", url: "https://www.nature.com/npjflexelectron.rss"}
+- name: "PRX Quantum"
+  homepage: "https://journals.aps.org/prxquantum/"
+  type: journal
+  country: INT
+  language: en
+  note: "Summary only"
+  feeds:
+    - {kind: feed, url: "https://feeds.aps.org/rss/recent/prxquantum.xml"}
+- name: "Optica"
+  homepage: "https://opg.optica.org/optica/"
+  type: journal
+  country: INT
+  language: en
+  note: "Light-based technology"
+  feeds:
+    - {kind: feed, url: "https://opg.optica.org/rss/optica_feed.xml"}
+- name: "Device and Patterns"
+  homepage: "https://www.cell.com/device/home"
+  type: journal
+  country: INT
+  language: en
+  note: "Cell Press. Summary only"
+  feeds:
+    - {kind: feed, name: "Device", url: "https://www.cell.com/device/inpress.rss"}
+    - {kind: feed, name: "Patterns", url: "https://www.cell.com/patterns/current.rss"}
+- name: "Science, Science Robotics, PNAS and others"
+  homepage: "https://pubmed.ncbi.nlm.nih.gov/"
+  type: journal
+  country: INT
+  language: en
+  note: "Found through PubMed, the US medical library's index, with a search for each of 16 countries"
+  feeds:
+    - {kind: pubmed, url: "pubmed:CN", country: CN}
+    - {kind: pubmed, url: "pubmed:JP", country: JP}
+    - {kind: pubmed, url: "pubmed:KR", country: KR}
+    - {kind: pubmed, url: "pubmed:US", country: US}
+    - {kind: pubmed, url: "pubmed:DE", country: DE}
+    - {kind: pubmed, url: "pubmed:GB", country: GB}
+    - {kind: pubmed, url: "pubmed:FR", country: FR}
+    - {kind: pubmed, url: "pubmed:CH", country: CH}
+    - {kind: pubmed, url: "pubmed:NL", country: NL}
+    - {kind: pubmed, url: "pubmed:SG", country: SG}
+    - {kind: pubmed, url: "pubmed:TW", country: TW}
+    - {kind: pubmed, url: "pubmed:CA", country: CA}
+    - {kind: pubmed, url: "pubmed:AU", country: AU}
+    - {kind: pubmed, url: "pubmed:IL", country: IL}
+    - {kind: pubmed, url: "pubmed:SE", country: SE}
+    - {kind: pubmed, url: "pubmed:IT", country: IT}

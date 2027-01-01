@@ -1,0 +1,33 @@
+technologies:
+  - name: "Quantum networks"
+    field: quantum
+    description: "Links that carry quantum states between machines."
+    stage: prototype
+    msf_link: possible
+  - name: "Controls for AI agents"
+    field: ai
+    description: "Rules, sandboxes and logs that limit what an AI agent may do."
+    stage: early_use
+    msf_link: possible
+  - name: "Assistive robots"
+    field: robotics
+    description: "Robots that help people with daily tasks."
+    stage: trial
+    msf_link: direct
+  - name: "Post-quantum cryptography"
+    field: security
+    description: "Encryption that a quantum computer could not break."
+    stage: standard
+    msf_link: possible
+  - name: "Battery-free sensors"
+    field: sensing
+    description: "Sensors that run on power taken from their surroundings."
+    stage: trial
+    msf_link: possible
+  - name: "AI companions"
+    field: ai
+    description: "Chatbots designed to form a lasting relationship with the user."
+    stage: early_use
+    msf_link: direct
+
+not_followed: []

@@ -1,0 +1,70 @@
+countries:
+  CN: China
+  JP: Japan
+  KR: Korea
+  US: USA
+  DE: Germany
+  GB: United Kingdom
+  FR: France
+  CH: Switzerland
+  NL: Netherlands
+  SG: Singapore
+  TW: Taiwan
+  CA: Canada
+  AU: Australia
+  IL: Israel
+  SE: Sweden
+  IT: Italy
+
+journals:
+  - "Science (New York, N.Y.)"
+  - "Science advances"
+  - "Science robotics"
+  - "Proceedings of the National Academy of Sciences of the United States of America"
+  - "Nature"
+  - "Nature communications"
+  - "National science review"
+  - "Nature electronics"
+  - "Nature nanotechnology"
+  - "Nature photonics"
+  - "Nature machine intelligence"
+  - "Nature biomedical engineering"
+  - "Nature materials"
+  - "Nature sensors"
+  - "Advanced materials (Deerfield Beach, Fla.)"
+  - "Device"
+  - "Cell reports. Physical science"
+  - "Physical review letters"
+  - "Nature physics"
+  - "IEEE transactions on pattern analysis and machine intelligence"
+  - "The Lancet. Digital health"
+  - "npj digital medicine"
+
+# Title and abstract words, as PubMed reads them: quotes mark a phrase, * any ending.
+terms:
+  - '"quantum comput*"'
+  - '"quantum network*"'
+  - 'qubit*'
+  - '"quantum sens*"'
+  - 'robot*'
+  - 'exoskeleton*'
+  - '"brain-computer interface*"'
+  - '"brain-machine interface*"'
+  - 'neuroprosthe*'
+  - 'neuromorphic'
+  - '"in-memory comput*"'
+  - 'memristor*'
+  - '"photonic comput*"'
+  - '"photonic chip*"'
+  - '"electronic skin"'
+  - '"haptic*"'
+  - '"large language model*"'
+  - '"AI agent*"'
+  - '"foundation model*"'
+  - '"homomorphic encryption"'
+  - 'cryptograph*'
+  - '"wireless sensing"'
+  - '"digital twin*"'
+  - 'terahertz'
+  - '"augmented reality"'
+  - '"smart glasses"'

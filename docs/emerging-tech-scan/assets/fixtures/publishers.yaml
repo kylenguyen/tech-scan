@@ -1,0 +1,51 @@
+- name: "Northfield University"
+  homepage: "https://news.northfield.example/"
+  type: university
+  country: GB
+  language: en
+  feeds:
+    - {kind: feed, url: "https://news.northfield.example/rss.xml"}
+- name: "Institute of Applied Quantum"
+  homepage: "https://quantum.example/news"
+  type: research_institute
+  country: DE
+  language: en
+  feeds:
+    - {kind: page, url: "https://quantum.example/news", links: "/news/\\d+"}
+- name: "Harbour Times"
+  homepage: "https://harbour.example/"
+  type: media
+  country: SG
+  language: en
+  feeds:
+    - {kind: feed, url: "https://harbour.example/rss.xml"}
+- name: "Orchid Labs"
+  homepage: "https://orchid.example/"
+  type: company_research
+  country: US
+  language: en
+  note: "Company announcement"
+  feeds:
+    - {kind: feed, url: "https://orchid.example/rss.xml"}
+- name: "State Daily"
+  homepage: "https://statedaily.example/"
+  type: state_media
+  country: CN
+  language: en
+  note: "State media"
+  feeds:
+    - {kind: feed, url: "https://statedaily.example/rss.xml"}
+- name: "Closed Agency"
+  homepage: "https://closed.example/"
+  type: government
+  country: US
+  language: en
+  feeds:
+    - {kind: feed, url: "https://closed.example/rss.xml"}
+- name: "Research journals"
+  homepage: "https://pubmed.ncbi.nlm.nih.gov/"
+  type: journal
+  country: INT
+  language: en
+  feeds:
+    - {kind: pubmed, url: "pubmed:JP", country: JP}
