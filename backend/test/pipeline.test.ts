@@ -8,9 +8,9 @@ import { documents, extractions, initiatives, queueItems, runs, sources, queries
 import { HashEmbedder, type Embedder } from "../src/embed.ts";
 import { Fetcher } from "../src/fetch/http.ts";
 import { FakeLLM, loadPrompt } from "../src/llm.ts";
+import { renderPrompt } from "../src/prompts.ts";
 import { runPipeline, type PipelineDeps } from "../src/pipeline.ts";
 import { weekStartFor } from "../src/queue.ts";
-import { seededRandom } from "../src/util.ts";
 import { fakeFetch, testDb, testSettings, type Handler } from "./helpers.ts";
 
 const NOW = new Date("2026-12-24T06:00:00Z");
@@ -30,7 +30,6 @@ function quietDeps(overrides: Partial<PipelineDeps> = {}): PipelineDeps {
     llm: new FakeLLM([]),
     embedder: new HashEmbedder(),
     nowFn: () => NOW,
-    rng: seededRandom(0),
     skipDiscover: true,
     ...overrides,
   };
@@ -63,19 +62,14 @@ describe("pipeline run", () => {
       .values({
         name: "Example feed",
         url: "https://feeds.example/rss.xml",
-        kind: "rss",
         country: "SG",
         language: "en",
-        tier: 1,
-        pillars: ["A"],
       })
       .run();
     db.insert(queries)
       .values({
         text: "family support",
-        pillar: "A",
         language: "en",
-        engines: ["gdelt"],
       })
       .run();
 
@@ -89,8 +83,8 @@ describe("pipeline run", () => {
       if (url.hostname === "feeds.example") {
         return new Response(feed, { status: 200, headers: { "Content-Type": "application/rss+xml" } });
       }
-      if (url.hostname === "api.gdeltproject.org") {
-        return new Response(JSON.stringify({ articles: [] }), {
+      if (url.hostname === "api.openalex.org") {
+        return new Response(JSON.stringify({ results: [] }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
@@ -111,32 +105,32 @@ describe("pipeline run", () => {
     };
 
     const reply = (system: string, user: string): Record<string, unknown> => {
-      if (system === loadPrompt("extract_v1")) {
+      if (system === renderPrompt("extract_v2")) {
         const name = user.includes("School Meals Programme")
           ? "School Meals Programme"
           : "Family Support App";
         return {
-          initiatives: [
+          technologies: [
             {
-              initiative_name: name,
+              name,
               country: "GB",
-              pillars: ["A"],
               what_it_does: `${name} is a pilot programme that helps families with young children.`,
-              stage: "pilot",
+              readiness: "tested",
               supporting_quotes: {
-                initiative_name: name,
+                name,
                 country: "United Kingdom",
-                stage: "pilot",
+                readiness: "is a pilot programme",
               },
             },
           ],
         };
       }
-      if (system === loadPrompt("merge_v1")) {
+      if (system === loadPrompt("merge_v2")) {
         return { same: false, reason: "x" };
       }
-      if (system === loadPrompt("assess_v1")) {
+      if (system === renderPrompt("assess_v2")) {
         return {
+          problems: ["child_development"],
           relevance: { score: 5, reason: "r" },
           transferability: { score: 4, reason: "t" },
           checklist: [],
@@ -152,7 +146,6 @@ describe("pipeline run", () => {
       llm: new FakeLLM(Array(50).fill(reply)),
       embedder: new HashEmbedder(),
       nowFn: () => NOW,
-      rng: seededRandom(0),
     });
 
     expect(summary.status).toBe("success");
@@ -233,11 +226,10 @@ describe("pipeline run", () => {
         data: {
           initiative_name: "Family Support App",
           country: "GB",
-          pillars: ["A"],
           what_it_does: "A mobile app that helps families find support.",
         },
         model: "fake-llm",
-        prompt_version: "extract_v1",
+        prompt_version: "extract_v2",
       })
       .run();
 
@@ -270,7 +262,6 @@ describe("pipeline run", () => {
       fetcher: makeFetcher(() => new Response("missing", { status: 404 })),
       embedder: new HashEmbedder(),
       nowFn: () => NOW,
-      rng: seededRandom(0),
       skipDiscover: true,
     });
 
@@ -288,19 +279,14 @@ describe("pipeline run", () => {
       .values({
         name: "Example feed",
         url: "https://feeds.example/rss.xml",
-        kind: "rss",
         country: "SG",
         language: "en",
-        tier: 1,
-        pillars: ["A"],
       })
       .run();
     db.insert(queries)
       .values({
         text: "family support",
-        pillar: "A",
         language: "en",
-        engines: ["gdelt"],
       })
       .run();
 
@@ -317,7 +303,6 @@ describe("pipeline run", () => {
       llm: new FakeLLM([]),
       embedder: new HashEmbedder(),
       nowFn: () => NOW,
-      rng: seededRandom(0),
       skipDiscover: true,
     });
 

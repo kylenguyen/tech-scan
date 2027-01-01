@@ -1,5 +1,4 @@
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { Kind } from "../taxonomy.ts";
 
 const now = () => new Date();
 const ts = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -31,12 +30,8 @@ export const sources = sqliteTable("sources", {
   id: integer().primaryKey({ autoIncrement: true }),
   name: text().notNull(),
   url: text().notNull().unique(),
-  kind: text().notNull().default("rss"),
   country: text().notNull(),
   language: text().notNull(),
-  tier: integer().notNull(),
-  pillars: list("pillars"),
-  lane: text().$type<Kind>().notNull().default("initiative"),
   enabled: integer({ mode: "boolean" }).notNull().default(true),
   etag: text(),
   last_modified: text(),
@@ -47,10 +42,7 @@ export const sources = sqliteTable("sources", {
 export const queries = sqliteTable("queries", {
   id: integer().primaryKey({ autoIncrement: true }),
   text: text().notNull().unique(),
-  pillar: text().notNull(),
   language: text().notNull(),
-  engines: list("engines"),
-  lane: text().$type<Kind>().notNull().default("initiative"),
   enabled: integer({ mode: "boolean" }).notNull().default(true),
   last_run_at: ts("last_run_at"),
 });
@@ -79,23 +71,18 @@ export const documents = sqliteTable(
 
 export type CheckItem = { item: string; answer: string; note: string };
 
+/** The technologies found. The table keeps the name it had when the scan also tracked programmes. */
 export const initiatives = sqliteTable(
   "initiatives",
   {
     id: integer().primaryKey({ autoIncrement: true }),
-    kind: text().$type<Kind>().notNull().default("initiative"),
     name: text().notNull(),
     country: text(),
     implementing_org: text(),
     summary: text(),
     problem_addressed: text(),
     target_population: text(),
-    pillars: list("pillars"),
-    areas: list("areas"),
-    professional_tasks: list("professional_tasks"),
-    ecosystem_mechanisms: list("ecosystem_mechanisms"),
-    tech_types: list("tech_types"),
-    // Technologies only: areas and readiness are read from the page; problems and use_idea are the model's assessment.
+    // Technology areas and readiness are read from the page; problems and use_idea are the model's assessment.
     tech_areas: text({ mode: "json" }).$type<string[]>().notNull().default([]),
     readiness: text(),
     problems: text({ mode: "json" }).$type<string[]>().notNull().default([]),
@@ -104,7 +91,6 @@ export const initiatives = sqliteTable(
     vendors: list("vendors"),
     funders: list("funders"),
     risks: list("risks"),
-    stage: text(),
     evidence_level: text(),
     start_date: text(),
     scale: text(),
@@ -162,9 +148,9 @@ export const initiativeEvents = sqliteTable(
     initiative_id: integer()
       .notNull()
       .references(() => initiatives.id),
-    kind: text().notNull(), // first_seen | stage_change | evidence_added
-    from_stage: text(),
-    to_stage: text(),
+    kind: text().notNull(), // first_seen | readiness_change | evidence_added
+    from_readiness: text(),
+    to_readiness: text(),
     document_id: integer().references(() => documents.id),
     occurred_at: ts("occurred_at").notNull().$defaultFn(now),
   },
@@ -199,7 +185,6 @@ export const queueItems = sqliteTable(
       .notNull()
       .references(() => initiatives.id),
     position: integer().notNull(),
-    reason: text().notNull(), // top | uncertain | explore
     status: text().notNull().default("pending"), // pending | done
   },
   (t) => [

@@ -43,7 +43,7 @@ describe("api review", () => {
   function addQueueItem(initiativeId: number, position: number, week = WEEK, status = "pending") {
     return db
       .insert(queueItems)
-      .values({ week_start: week, initiative_id: initiativeId, position, reason: "top", status })
+      .values({ week_start: week, initiative_id: initiativeId, position, status })
       .returning()
       .get();
   }
@@ -149,7 +149,7 @@ describe("api review", () => {
 
     const unknown = await postLabel(9999, { label: "file" });
     expect(unknown.statusCode).toBe(404);
-    expect(unknown.json()).toEqual({ detail: "Initiative not found" });
+    expect(unknown.json()).toEqual({ detail: "Technology not found" });
   });
 
   it("refuses viewers", async () => {

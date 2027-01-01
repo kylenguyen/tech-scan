@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { dbPath, loadSettings, snapshotDir } from "../src/config.ts";
 import { closeDb, openDb } from "../src/db/index.ts";
-import { mapLimit, sample, seededRandom } from "../src/util.ts";
+import { mapLimit } from "../src/util.ts";
 import { fakeFetch, tempDir } from "./helpers.ts";
 
 describe("config and database", () => {
@@ -11,7 +11,7 @@ describe("config and database", () => {
     const settings = loadSettings({});
     expect(settings.deepseekModel).toBe("deepseek-flash");
     expect(settings.deepseekApiKey).toBe("");
-    expect(settings.queueSize).toBe(35);
+    expect(settings.queueSize).toBe(25);
     expect(settings.timezone).toBe("Asia/Singapore");
     expect(settings.cookieSecure).toBe(false);
     expect(settings.embedDtype).toBe("q8");
@@ -68,16 +68,6 @@ describe("config and database", () => {
     expect(result).toEqual([2, 4, 6, 8, 10]);
     expect(maxInFlight).toBeLessThanOrEqual(2);
     expect(await mapLimit([], 3, fn)).toEqual([]);
-  });
-
-  it("samples deterministically", () => {
-    const items = [1, 2, 3, 4, 5, 6];
-    const first = sample(items, 3, seededRandom(1));
-    const second = sample(items, 3, seededRandom(1));
-    expect(first).toEqual(second);
-    expect(new Set(first).size).toBe(3);
-    expect(first.every((x) => items.includes(x))).toBe(true);
-    expect(sample([1], 5, seededRandom(2))).toEqual([1]);
   });
 
   it("fakes fetch", async () => {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, or, sql } from "drizzle-orm";
 import { snapshotDir } from "../config.ts";
 import type { Db } from "../db/index.ts";
 import {
@@ -18,23 +18,15 @@ import {
 } from "../db/schema.ts";
 import { weekStartFor, weekStartUtc } from "../queue.ts";
 import {
-  AREAS,
   CHECKLIST_ITEMS,
-  ECOSYSTEM_MECHANISMS,
   EVIDENCE_LEVELS,
-  KINDS,
   LABELS,
   LABEL_KEYS,
-  PILLARS,
   PROBLEMS,
-  PROFESSIONAL_TASKS,
   READINESS,
   REASON_CODES,
   RISKS,
-  STAGES,
   TECH_AREAS,
-  TECH_TYPES,
-  type Kind,
 } from "../taxonomy.ts";
 import {
   LibraryQuerySchema,
@@ -94,16 +86,9 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
       .filter((country): country is string => country !== null)
       .sort();
     const meta: Meta = {
-      kinds: codeLabels(KINDS),
       tech_areas: codeLabels(TECH_AREAS),
       problems: codeLabels(PROBLEMS),
       readiness: codeLabels(READINESS),
-      pillars: codeLabels(PILLARS),
-      areas: codeLabels(AREAS),
-      professional_tasks: codeLabels(PROFESSIONAL_TASKS),
-      ecosystem_mechanisms: codeLabels(ECOSYSTEM_MECHANISMS),
-      tech_types: codeLabels(TECH_TYPES),
-      stages: codeLabels(STAGES),
       evidence_levels: codeLabels(EVIDENCE_LEVELS),
       risks: codeLabels(RISKS),
       labels: Object.entries(LABELS).map(([code, name]) => ({
@@ -124,46 +109,30 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
     const tz = settings.timezone;
     const weekStart = weekStartFor(now, tz);
     const weekStartAt = weekStartUtc(weekStart, tz);
-    const rawPillar = (req.query as { pillar?: string }).pillar;
-    const pillar = typeof rawPillar === "string" && rawPillar !== "" ? rawPillar : undefined;
-    const pillarWhere = pillar ? like(initiatives.pillars, `%"${pillar}"%`) : undefined;
-
-    const newOf = (kind: Kind) =>
-      and(eq(initiatives.kind, kind), gte(initiatives.first_seen_at, weekStartAt), pillarWhere);
-    const countNew = (kind: Kind) => db.select({ n: count() }).from(initiatives).where(newOf(kind)).get()!.n;
-    const topNew = (kind: Kind) =>
-      toSummaries(
-        db,
-        db
-          .select()
-          .from(initiatives)
-          .where(newOf(kind))
-          .orderBy(sql`${initiatives.priority} is null`, desc(initiatives.priority), desc(initiatives.id))
-          .limit(5)
-          .all(),
-      );
-
-    const eventConditions = [eq(initiativeEvents.kind, "stage_change"), gte(initiativeEvents.occurred_at, weekStartAt)];
-    if (pillarWhere) eventConditions.push(pillarWhere);
+    const newThisWeek = gte(initiatives.first_seen_at, weekStartAt);
+    const changedThisWeek = and(
+      eq(initiativeEvents.kind, "readiness_change"),
+      gte(initiativeEvents.occurred_at, weekStartAt),
+    );
 
     const updatesThisWeek = db
       .select({ n: count() })
       .from(initiativeEvents)
       .innerJoin(initiatives, eq(initiativeEvents.initiative_id, initiatives.id))
-      .where(and(...eventConditions))
+      .where(changedThisWeek)
       .get()!.n;
 
     const updateRows = db
       .select({
         initiative_id: initiativeEvents.initiative_id,
         name: initiatives.name,
-        from_stage: initiativeEvents.from_stage,
-        to_stage: initiativeEvents.to_stage,
+        from_readiness: initiativeEvents.from_readiness,
+        to_readiness: initiativeEvents.to_readiness,
         occurred_at: initiativeEvents.occurred_at,
       })
       .from(initiativeEvents)
       .innerJoin(initiatives, eq(initiativeEvents.initiative_id, initiatives.id))
-      .where(and(...eventConditions))
+      .where(changedThisWeek)
       .orderBy(desc(initiativeEvents.occurred_at), desc(initiativeEvents.id))
       .limit(10)
       .all();
@@ -181,45 +150,6 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
       .where(inArray(initiatives.label, ["shortlist", "trial_candidate"]))
       .get()!.n;
 
-    const currentMonday = Temporal.PlainDate.from(weekStart);
-    const weekStarts = Array.from({ length: 12 }, (_, index) =>
-      currentMonday.subtract({ weeks: 11 - index }).toString(),
-    );
-    const bounds = weekStarts.map((start, index) => ({
-      week_start: start,
-      start: weekStartUtc(start, tz),
-      end: weekStartUtc(
-        index === 11
-          ? currentMonday.add({ weeks: 1 }).toString()
-          : weekStarts[index + 1],
-        tz,
-      ),
-    }));
-    const newByPillar = bounds.map((bound) => ({ week_start: bound.week_start, A: 0, B: 0, C: 0 }));
-    const newRows = db
-      .select({ first_seen_at: initiatives.first_seen_at, pillars: initiatives.pillars })
-      .from(initiatives)
-      .where(
-        and(
-          eq(initiatives.kind, "initiative"),
-          gte(initiatives.first_seen_at, bounds[0].start),
-          lt(initiatives.first_seen_at, bounds[11].end),
-        ),
-      )
-      .all();
-    for (const row of newRows) {
-      const time = row.first_seen_at.getTime();
-      const index = bounds.findIndex(
-        (bound) => time >= bound.start.getTime() && time < bound.end.getTime(),
-      );
-      if (index === -1) continue;
-      for (const pillarCode of row.pillars) {
-        if (pillarCode === "A" || pillarCode === "B" || pillarCode === "C") {
-          newByPillar[index][pillarCode] += 1;
-        }
-      }
-    }
-
     const run = db.select().from(runs).orderBy(desc(runs.started_at), desc(runs.id)).limit(1).get();
     const lastRun = run
       ? {
@@ -234,17 +164,23 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
     const overview: Overview = {
       week_start: weekStart,
       kpis: {
-        new_this_week: countNew("initiative"),
-        new_technologies: countNew("technology"),
+        new_this_week: db.select({ n: count() }).from(initiatives).where(newThisWeek).get()!.n,
         updates_this_week: updatesThisWeek,
         to_review: toReview,
         review_minutes_left: Math.ceil(toReview * 1.5),
         shortlisted,
       },
-      top_picks: topNew("initiative"),
-      tech_picks: topNew("technology"),
+      top_picks: toSummaries(
+        db,
+        db
+          .select()
+          .from(initiatives)
+          .where(newThisWeek)
+          .orderBy(sql`${initiatives.priority} is null`, desc(initiatives.priority), desc(initiatives.id))
+          .limit(10)
+          .all(),
+      ),
       updates,
-      new_by_pillar: newByPillar,
       last_run: lastRun,
     };
     return overview;
@@ -264,19 +200,12 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
       );
       if (qCondition) conditions.push(qCondition);
     }
-    if (query.pillar !== undefined) {
-      conditions.push(like(initiatives.pillars, `%"${query.pillar}"%`));
-    }
     if (query.country !== undefined) {
       conditions.push(eq(initiatives.country, query.country));
     }
-    if (query.stage !== undefined) {
-      conditions.push(eq(initiatives.stage, query.stage));
+    if (query.readiness !== undefined) {
+      conditions.push(eq(initiatives.readiness, query.readiness));
     }
-    if (query.tech !== undefined) {
-      conditions.push(like(initiatives.tech_types, `%"${query.tech}"%`));
-    }
-    if (query.kind !== undefined) conditions.push(eq(initiatives.kind, query.kind));
     if (query.tech_area !== undefined) {
       conditions.push(like(initiatives.tech_areas, `%"${query.tech_area}"%`));
     }
@@ -323,7 +252,7 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
     const initiative = Number.isInteger(id)
       ? db.select().from(initiatives).where(eq(initiatives.id, id)).get()
       : undefined;
-    if (!initiative) throw new HttpError(404, "Initiative not found");
+    if (!initiative) throw new HttpError(404, "Technology not found");
 
     const evidenceRows = db
       .select({
@@ -363,8 +292,8 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
       .all();
     const timeline: TimelineEvent[] = timelineRows.map((row) => ({
       kind: row.kind as TimelineEvent["kind"],
-      from_stage: row.from_stage,
-      to_stage: row.to_stage,
+      from_readiness: row.from_readiness,
+      to_readiness: row.to_readiness,
       occurred_at: iso(row.occurred_at)!,
       document_id: row.document_id,
     }));
@@ -400,8 +329,6 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
 
     const detail: InitiativeDetail = {
       ...toSummary(initiative, evidence.length),
-      professional_tasks: initiative.professional_tasks,
-      ecosystem_mechanisms: initiative.ecosystem_mechanisms,
       partners: initiative.partners,
       vendors: initiative.vendors,
       funders: initiative.funders,

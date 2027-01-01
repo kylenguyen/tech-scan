@@ -29,7 +29,6 @@ export type FetcherOptions = {
   userAgent: string;
   timeoutS?: number;
   perDomainDelayS?: number;
-  domainDelays?: Record<string, number>;
   fetch?: FetchFn;
   sleep?: (seconds: number) => Promise<void>;
   clock?: () => number;
@@ -37,7 +36,6 @@ export type FetcherOptions = {
 
 type Robots = ReturnType<typeof robotsParser>;
 
-export const GDELT_HOST = "api.gdeltproject.org";
 export const MAX_BYTES = 15_000_000;
 /** Longest wait between tries, whatever Retry-After asks for. */
 export const MAX_RETRY_WAIT_S = 90;
@@ -53,7 +51,6 @@ export class Fetcher {
   private readonly userAgent: string;
   private readonly timeoutS: number;
   private readonly perDomainDelayS: number;
-  private readonly domainDelays: Record<string, number>;
   private readonly fetchFn: FetchFn;
   private readonly sleep: (seconds: number) => Promise<void>;
   private readonly clock: () => number;
@@ -64,7 +61,6 @@ export class Fetcher {
     this.userAgent = opts.userAgent;
     this.timeoutS = opts.timeoutS ?? 30;
     this.perDomainDelayS = opts.perDomainDelayS ?? 2;
-    this.domainDelays = opts.domainDelays ?? {};
     this.fetchFn = opts.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.sleep = opts.sleep ?? ((s) => new Promise<void>((resolve) => setTimeout(resolve, s * 1000)));
     this.clock = opts.clock ?? (() => performance.now() / 1000);
@@ -139,7 +135,7 @@ export class Fetcher {
   }
 
   private async waitForSlot(host: string): Promise<void> {
-    const delay = this.domainDelays[host] ?? this.perDomainDelayS;
+    const delay = this.perDomainDelayS;
     const last = this.lastRequest.get(host);
     if (last === undefined) return;
     const elapsed = this.clock() - last;

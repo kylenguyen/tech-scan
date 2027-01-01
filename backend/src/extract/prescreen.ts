@@ -1,3 +1,6 @@
+/** Some feeds list articles years old; what they describe is no longer new. */
+export const MAX_AGE_DAYS = 365;
+
 export const SUPPORTED_LANGUAGES: ReadonlySet<string> = new Set(["en", "zh", "ja", "ko"]);
 
 const EXCLUDED_TITLE_PATTERNS = [

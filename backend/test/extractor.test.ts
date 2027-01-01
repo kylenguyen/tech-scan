@@ -34,17 +34,16 @@ function insertDoc(db: Db, overrides: Partial<typeof documents.$inferInsert> = {
     .get();
 }
 
-function validInitiative(overrides: Record<string, unknown> = {}) {
+function validTechnology(overrides: Record<string, unknown> = {}) {
   return {
-    initiative_name: "Family Support App",
+    name: "Family Support App",
     country: "SG",
-    stage: "pilot",
+    readiness: "tested",
     what_it_does: "A mobile app that helps families find early childhood support.",
-    pillars: ["A"],
     supporting_quotes: {
-      initiative_name: "Family Support App",
+      name: "Family Support App",
       country: "in Singapore",
-      stage: "pilot programme",
+      readiness: "pilot programme",
     },
     ...overrides,
   };
@@ -76,10 +75,10 @@ function emptyStats(overrides: Partial<ExtractStats> = {}): ExtractStats {
 }
 
 describe("extractPending", () => {
-  it("extracts a quoted initiative", async () => {
+  it("extracts a quoted technology", async () => {
     const db = testDb();
     const doc = insertDoc(db);
-    const llm = new FakeLLM([{ initiatives: [validInitiative()] }]);
+    const llm = new FakeLLM([{ technologies: [validTechnology()] }]);
 
     const stats = await extractPending(db, llm, OPTIONS);
 
@@ -87,7 +86,7 @@ describe("extractPending", () => {
     const rows = allExtractions(db);
     expect(rows).toHaveLength(1);
     expect(rows[0].document_id).toBe(doc.id);
-    expect(rows[0].prompt_version).toBe("extract_v1");
+    expect(rows[0].prompt_version).toBe("extract_v2");
     expect(rows[0].model).toBe("fake-llm");
     const calls = allLlmCalls(db);
     expect(calls).toHaveLength(1);
@@ -102,13 +101,13 @@ describe("extractPending", () => {
     const doc = insertDoc(db);
     const llm = new FakeLLM([
       {
-        initiatives: [
-          validInitiative({
+        technologies: [
+          validTechnology({
             funding: "S$2 million",
             supporting_quotes: {
-              initiative_name: "Family Support App",
+              name: "Family Support App",
               country: "in Singapore",
-              stage: "pilot programme",
+              readiness: "pilot programme",
               funding: "qqqq zzzz xxxx wwww",
             },
           }),
@@ -125,10 +124,10 @@ describe("extractPending", () => {
     expect(rows[0].dropped_fields).toEqual(["funding"]);
   });
 
-  it("records pages without initiatives", async () => {
+  it("records pages without technologies", async () => {
     const db = testDb();
     const doc = insertDoc(db);
-    const llm = new FakeLLM([{ initiatives: [] }]);
+    const llm = new FakeLLM([{ technologies: [] }]);
 
     const stats = await extractPending(db, llm, OPTIONS);
 
@@ -137,16 +136,16 @@ describe("extractPending", () => {
     expect(stats).toEqual(emptyStats({ not_initiative: 1, input_tokens: 10, output_tokens: 5 }));
   });
 
-  it("records initiatives that all fail the quote check", async () => {
+  it("records technologies that all fail the quote check", async () => {
     const db = testDb();
     const doc = insertDoc(db);
     const llm = new FakeLLM([
       {
-        initiatives: [
-          validInitiative({
+        technologies: [
+          validTechnology({
             supporting_quotes: {
-              initiative_name: "qqqq zzzz xxxx wwww",
-              stage: "pilot programme",
+              name: "qqqq zzzz xxxx wwww",
+              readiness: "pilot programme",
             },
           }),
         ],
@@ -157,7 +156,7 @@ describe("extractPending", () => {
 
     const row = docStatus(db, doc.id);
     expect(row?.status).toBe("not_initiative");
-    expect(row?.status_detail).toBe("All initiatives failed the quote check");
+    expect(row?.status_detail).toBe("All technologies failed the quote check");
     expect(allExtractions(db)).toHaveLength(0);
   });
 
@@ -166,15 +165,15 @@ describe("extractPending", () => {
     const doc = insertDoc(db);
     const llm = new FakeLLM([
       {
-        initiatives: [
+        technologies: [
           {
-            initiative_name: "Family Support App",
-            what_it_does: "A mobile app that helps families find early childhood support.",
-            supporting_quotes: { initiative_name: "Family Support App" },
+            name: "Family Support App",
+            readiness: "tested",
+            supporting_quotes: { name: "Family Support App" },
           },
         ],
       },
-      { initiatives: [validInitiative()] },
+      { technologies: [validTechnology()] },
     ]);
 
     const stats = await extractPending(db, llm, OPTIONS);
@@ -190,11 +189,11 @@ describe("extractPending", () => {
     const db = testDb();
     const doc = insertDoc(db);
     const invalid = {
-      initiatives: [
+      technologies: [
         {
-          initiative_name: "Family Support App",
-          what_it_does: "A mobile app that helps families find early childhood support.",
-          supporting_quotes: { initiative_name: "Family Support App" },
+          name: "Family Support App",
+          readiness: "tested",
+          supporting_quotes: { name: "Family Support App" },
         },
       ],
     };
@@ -245,7 +244,7 @@ describe("extractPending", () => {
     const db = testDb();
     const text = "a".repeat(40_000);
     insertDoc(db, { text });
-    const llm = new FakeLLM([{ initiatives: [] }]);
+    const llm = new FakeLLM([{ technologies: [] }]);
 
     await extractPending(db, llm, OPTIONS);
 
@@ -262,7 +261,7 @@ describe("extractPending", () => {
     const db = testDb();
     for (let i = 0; i < 5; i++) insertDoc(db);
     const llm = new FakeLLM(
-      Array.from({ length: 5 }, () => () => ({ initiatives: [validInitiative()] })),
+      Array.from({ length: 5 }, () => () => ({ technologies: [validTechnology()] })),
     );
 
     const stats = await extractPending(db, llm, { limit: 3, concurrency: 2 });

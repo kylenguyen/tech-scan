@@ -26,12 +26,8 @@ Each technology object has these keys:
   "developer": the organisation that built it, string or null,
   "country": ISO 3166-1 alpha-2 code of where the developer is based or where it was tested, "INT" when it spans several countries, or null,
   "partners": [string], "vendors": [string], "funders": [string],
-  "pillars": one or more of ["A", "B", "C"]: A = helps families and people directly; B = helps social service professionals do their work; C = shared infrastructure such as data sharing, standards or privacy tools,
   "tech_areas": one or more of these codes:
 {{tech_areas}}
-  "areas": any of ["marriage_parenting", "early_childhood", "child_protection", "financial_assistance", "youth_at_risk", "disability_inclusion", "seniors_caregivers", "community_volunteering"],
-  "professional_tasks": any of ["case_management", "assessment_triage", "documentation", "decision_support", "referral_coordination", "training_simulation", "supervision_wellbeing", "workforce_planning"],
-  "tech_types": any of ["genai", "ai_agents", "predictive_analytics", "eligibility_automation", "data_platforms", "digital_identity", "chatbots", "mobile_apps", "iot_wearables", "robotics", "ar_vr", "geospatial", "behavioural_nudges", "other"],
   "target_population": who it is built for, string or null,
   "problem_addressed": the problem the page says it addresses, in plain words without any of the codes above, string or null,
   "what_it_does": 2 to 3 plain English sentences a non-technical reader understands,
@@ -42,8 +38,7 @@ Each technology object has these keys:
   "outcomes_claimed": string or null,
   "evidence_level": one of ["none", "anecdote", "descriptive", "quasi_experimental", "rct", "systematic_review"] or null,
   "risks_noted": any of ["privacy", "bias", "exclusion", "over_automation", "deskilling", "security", "public_trust", "other"],
-  "supporting_quotes": {"<field name>": "<exact quote>"},
-  "extraction_confidence": number from 0 to 1
+  "supporting_quotes": {"<field name>": "<exact quote>"}
 }
 
 Rules:

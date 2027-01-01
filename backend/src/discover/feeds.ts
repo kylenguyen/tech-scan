@@ -4,7 +4,7 @@ import type { Db } from "../db/index.ts";
 import { documents, sources } from "../db/schema.ts";
 import type { Fetcher } from "../fetch/http.ts";
 import { normaliseUrl } from "../fetch/text.ts";
-import { MAX_TECH_AGE_DAYS } from "../lanes.ts";
+import { MAX_AGE_DAYS } from "../extract/prescreen.ts";
 
 export type DiscoverStats = { sources_polled: number; queries_run: number; new_documents: number; errors: string[] };
 
@@ -12,11 +12,11 @@ export function emptyDiscoverStats(): DiscoverStats {
   return { sources_polled: 0, queries_run: 0, new_documents: 0, errors: [] };
 }
 
-/** For the technology lane, recent items only, newest first; items without a date are kept, last. */
+/** Recent items only, newest first; items without a date are kept, last. */
 function recentFirst<T extends { isoDate?: string }>(items: readonly T[], now: Date): T[] {
   const age = (item: T) => (item.isoDate ? now.getTime() - new Date(item.isoDate).getTime() : Number.MAX_VALUE);
   return items
-    .filter((item) => !item.isoDate || age(item) <= MAX_TECH_AGE_DAYS * 86_400_000)
+    .filter((item) => !item.isoDate || age(item) <= MAX_AGE_DAYS * 86_400_000)
     .sort((a, b) => age(a) - age(b));
 }
 
@@ -34,7 +34,6 @@ export async function discoverFeeds(
     .where(
       and(
         eq(sources.enabled, true),
-        eq(sources.kind, "rss"),
         or(isNull(sources.last_polled_at), lte(sources.last_polled_at, cutoff)),
       ),
     )
@@ -52,7 +51,7 @@ export async function discoverFeeds(
       }
       const feed = await new Parser().parseString(new TextDecoder().decode(result.content));
       const linked = feed.items.filter((item) => item.link);
-      const items = (source.lane === "technology" ? recentFirst(linked, now) : linked).slice(0, maxItemsPerSource);
+      const items = recentFirst(linked, now).slice(0, maxItemsPerSource);
       for (const item of items) {
         const link = item.link;
         if (!link) continue;

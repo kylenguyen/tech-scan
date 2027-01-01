@@ -64,36 +64,6 @@ describe("api read", () => {
     }
   });
 
-  it("filters new technologies and lists them apart on the overview", async () => {
-    addInitiative({ name: "Programme", pillars: ["A"], priority: 4 });
-    addInitiative({
-      name: "HomeSense",
-      kind: "technology",
-      pillars: ["A"],
-      tech_areas: ["home_sensing_robots"],
-      problems: ["isolated_seniors"],
-      readiness: "tested",
-      use_idea: "Offer it to seniors living alone.",
-      priority: 4.5,
-      first_seen_at: now,
-    });
-    const names = async (query: string) =>
-      (await get(`/api/initiatives${query}`)).json().items.map((item: { name: string }) => item.name);
-    expect(await names("")).toEqual(["HomeSense", "Programme"]);
-    expect(await names("?kind=technology")).toEqual(["HomeSense"]);
-    expect(await names("?kind=initiative")).toEqual(["Programme"]);
-    expect(await names("?problem=isolated_seniors&tech_area=home_sensing_robots")).toEqual(["HomeSense"]);
-    expect(await names("?problem=scams")).toEqual([]);
-    expect((await get("/api/initiatives?kind=nonsense")).statusCode).toBe(422);
-
-    const overview = (await get("/api/overview")).json();
-    expect(overview.kpis.new_technologies).toBe(1);
-    expect(overview.tech_picks).toHaveLength(1);
-    expect(overview.tech_picks[0]).toMatchObject({ kind: "technology", readiness: "tested", problems: ["isolated_seniors"] });
-    expect(overview.top_picks.every((pick: { kind: string }) => pick.kind === "initiative")).toBe(true);
-    expect(overview.new_by_pillar.at(-1).A).toBe(overview.kpis.new_this_week);
-  });
-
   it("returns meta", async () => {
     addInitiative({ name: "One", country: "SG" });
     addInitiative({ name: "Two", country: "GB" });
@@ -111,7 +81,7 @@ describe("api read", () => {
       ["shortlist", "4"],
       ["trial_candidate", "5"],
     ]);
-    expect(body.pillars[0]).toEqual({ code: "A", name: "Families and society" });
+    expect(body.readiness[0]).toEqual({ code: "prototype", name: "Working prototype" });
     expect(body.checklist_items).toHaveLength(5);
     expect(body.countries).toEqual(["GB", "SG"]);
   });
@@ -122,53 +92,49 @@ describe("api read", () => {
     const lastWeek = new Date("2026-12-15T02:00:00Z");
     const alpha = addInitiative({
       name: "Alpha",
-      pillars: ["A"],
       priority: 4.5,
       label: "shortlist",
       first_seen_at: thisWeek,
     });
     const beta = addInitiative({
       name: "Beta",
-      pillars: ["B"],
       priority: 3.2,
       label: "trial_candidate",
       first_seen_at: alsoThisWeek,
     });
     const gamma = addInitiative({
       name: "Gamma",
-      pillars: ["C"],
       priority: 4.9,
       first_seen_at: lastWeek,
     });
     const delta = addInitiative({
       name: "Delta",
-      pillars: ["A"],
       priority: 1,
       first_seen_at: lastWeek,
     });
 
     db.insert(queueItems)
       .values([
-        { week_start: "2026-12-21", initiative_id: alpha.id, position: 1, reason: "top", status: "pending" },
-        { week_start: "2026-12-21", initiative_id: beta.id, position: 2, reason: "top", status: "pending" },
-        { week_start: "2026-12-21", initiative_id: gamma.id, position: 3, reason: "explore", status: "pending" },
-        { week_start: "2026-12-21", initiative_id: delta.id, position: 4, reason: "top", status: "done" },
+        { week_start: "2026-12-21", initiative_id: alpha.id, position: 1, status: "pending" },
+        { week_start: "2026-12-21", initiative_id: beta.id, position: 2, status: "pending" },
+        { week_start: "2026-12-21", initiative_id: gamma.id, position: 3, status: "pending" },
+        { week_start: "2026-12-21", initiative_id: delta.id, position: 4, status: "done" },
       ])
       .run();
     db.insert(initiativeEvents)
       .values([
         {
           initiative_id: alpha.id,
-          kind: "stage_change",
-          from_stage: "pilot",
-          to_stage: "scaled",
+          kind: "readiness_change",
+          from_readiness: "tested",
+          to_readiness: "in_use",
           occurred_at: new Date("2026-12-22T05:00:00Z"),
         },
         {
           initiative_id: beta.id,
-          kind: "stage_change",
-          from_stage: "idea",
-          to_stage: "pilot",
+          kind: "readiness_change",
+          from_readiness: "prototype",
+          to_readiness: "tested",
           occurred_at: lastWeek,
         },
         { initiative_id: beta.id, kind: "evidence_added", occurred_at: thisWeek },
@@ -182,7 +148,6 @@ describe("api read", () => {
     expect(body.week_start).toBe("2026-12-21");
     expect(body.kpis).toEqual({
       new_this_week: 2,
-      new_technologies: 0,
       updates_this_week: 1,
       to_review: 3,
       review_minutes_left: 5,
@@ -193,75 +158,11 @@ describe("api read", () => {
       {
         initiative_id: alpha.id,
         name: "Alpha",
-        from_stage: "pilot",
-        to_stage: "scaled",
+        from_readiness: "tested",
+        to_readiness: "in_use",
         occurred_at: "2026-12-22T05:00:00Z",
       },
     ]);
-    expect(body.new_by_pillar).toHaveLength(12);
-    expect(body.new_by_pillar[11]).toEqual({ week_start: "2026-12-21", A: 1, B: 1, C: 0 });
-    expect(body.new_by_pillar[10]).toEqual({ week_start: "2026-12-14", A: 1, B: 0, C: 1 });
-  });
-
-  it("filters the overview by pillar", async () => {
-    const ecosystem = addInitiative({
-      name: "Ecosystem one",
-      pillars: ["C"],
-      priority: 4,
-      first_seen_at: new Date("2026-12-21T02:00:00Z"),
-    });
-    addInitiative({
-      name: "Both",
-      pillars: ["A", "C"],
-      priority: 3,
-      first_seen_at: new Date("2026-12-22T02:00:00Z"),
-    });
-    const families = addInitiative({
-      name: "Families",
-      pillars: ["A"],
-      priority: 5,
-      label: "shortlist",
-      first_seen_at: new Date("2026-12-23T02:00:00Z"),
-    });
-
-    db.insert(initiativeEvents)
-      .values([
-        {
-          initiative_id: ecosystem.id,
-          kind: "stage_change",
-          from_stage: "pilot",
-          to_stage: "scaled",
-          occurred_at: new Date("2026-12-22T05:00:00Z"),
-        },
-        {
-          initiative_id: families.id,
-          kind: "stage_change",
-          from_stage: "idea",
-          to_stage: "pilot",
-          occurred_at: new Date("2026-12-22T06:00:00Z"),
-        },
-      ])
-      .run();
-    db.insert(queueItems)
-      .values({
-        week_start: "2026-12-21",
-        initiative_id: families.id,
-        position: 1,
-        reason: "top",
-        status: "pending",
-      })
-      .run();
-
-    const res = await get("/api/overview?pillar=C");
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-
-    expect(body.kpis.new_this_week).toBe(2);
-    expect(body.top_picks.map((pick: { name: string }) => pick.name)).toEqual(["Ecosystem one", "Both"]);
-    expect(body.kpis.updates_this_week).toBe(1);
-    expect(body.updates.map((update: { name: string }) => update.name)).toEqual(["Ecosystem one"]);
-    expect(body.kpis.to_review).toBe(1);
-    expect(body.kpis.shortlisted).toBe(1);
   });
 
   it("shows the last run", async () => {
@@ -301,10 +202,10 @@ describe("api read", () => {
       name: "Alpha",
       implementing_org: "IMDA",
       summary: "Family support",
-      pillars: ["A"],
       country: "SG",
-      stage: "pilot",
-      tech_types: ["chatbots"],
+      readiness: "tested",
+      tech_areas: ["safety"],
+      problems: ["scams"],
       label: "shortlist",
       priority: 4,
     });
@@ -312,10 +213,9 @@ describe("api read", () => {
       name: "Beta",
       implementing_org: "Ministry of Health",
       summary: "Care coordination",
-      pillars: ["B"],
       country: "SG",
-      stage: "scaled",
-      tech_types: ["genai"],
+      readiness: "in_use",
+      tech_areas: ["assistive"],
       label: null,
       priority: 3,
     });
@@ -323,10 +223,10 @@ describe("api read", () => {
       name: "Gamma",
       implementing_org: "NHS England",
       summary: "Youth work",
-      pillars: ["C"],
       country: "GB",
-      stage: "pilot",
-      tech_types: ["chatbots"],
+      readiness: "tested",
+      tech_areas: ["safety"],
+      problems: ["scams"],
       label: "file",
       priority: 2,
     });
@@ -334,10 +234,9 @@ describe("api read", () => {
       name: "Delta",
       implementing_org: "Agency X",
       summary: "Other",
-      pillars: ["A", "C"],
       country: "GB",
-      stage: "idea",
-      tech_types: ["genai"],
+      readiness: "prototype",
+      tech_areas: ["assistive"],
       label: null,
       priority: 1,
     });
@@ -351,10 +250,10 @@ describe("api read", () => {
     }
 
     expect(await names("?q=iMdA")).toEqual(["Alpha"]);
-    expect(await names("?pillar=A")).toEqual(["Alpha", "Delta"]);
     expect(await names("?country=SG")).toEqual(["Alpha", "Beta"]);
-    expect(await names("?stage=pilot")).toEqual(["Alpha", "Gamma"]);
-    expect(await names("?tech=chatbots")).toEqual(["Alpha", "Gamma"]);
+    expect(await names("?readiness=tested")).toEqual(["Alpha", "Gamma"]);
+    expect(await names("?tech_area=safety")).toEqual(["Alpha", "Gamma"]);
+    expect(await names("?problem=scams&country=GB")).toEqual(["Gamma"]);
     expect(await names("?label=unlabelled")).toEqual(["Beta", "Delta"]);
     expect(await names("?label=shortlist")).toEqual(["Alpha"]);
   });
@@ -407,7 +306,7 @@ describe("api read", () => {
   it("returns initiative detail", async () => {
     const source = db
       .insert(sources)
-      .values({ name: "SG News", url: "https://example.com/feed", country: "SG", language: "en", tier: 1 })
+      .values({ name: "SG News", url: "https://example.com/feed", country: "SG", language: "en" })
       .returning()
       .get();
     const doc1 = db
@@ -444,16 +343,13 @@ describe("api read", () => {
       name: "Family pilot",
       country: "SG",
       implementing_org: "IMDA",
-      pillars: ["A"],
-      areas: ["early_childhood"],
-      professional_tasks: ["case_management"],
-      ecosystem_mechanisms: ["grants_funds"],
-      tech_types: ["chatbots"],
+      tech_areas: ["safety"],
+      problems: ["scams"],
       partners: ["Partner A"],
       vendors: ["Vendor B"],
       funders: ["Funder C"],
       risks: ["privacy"],
-      stage: "pilot",
+      readiness: "tested",
       evidence_level: "descriptive",
       start_date: "2026",
       scale: "National",
@@ -479,7 +375,7 @@ describe("api read", () => {
         {
           document_id: doc1.id,
           initiative_id: initiative.id,
-          data: { supporting_quotes: { initiative_name: "quote one", stage: "quote stage" } },
+          data: { supporting_quotes: { initiative_name: "quote one", readiness: "quote readiness" } },
           model: "deepseek",
           prompt_version: "extract_v1",
           created_at: new Date("2026-12-21T06:00:00Z"),
@@ -504,9 +400,9 @@ describe("api read", () => {
         },
         {
           initiative_id: initiative.id,
-          kind: "stage_change",
-          from_stage: "idea",
-          to_stage: "pilot",
+          kind: "readiness_change",
+          from_readiness: "prototype",
+          to_readiness: "tested",
           occurred_at: new Date("2026-12-21T07:00:00Z"),
           document_id: doc1.id,
         },
@@ -563,12 +459,12 @@ describe("api read", () => {
       url: "https://example.com/1",
       source_name: "SG News",
       published_at: "2026-12-20T01:00:00Z",
-      quotes: { initiative_name: "quote one", stage: "quote stage" },
+      quotes: { initiative_name: "quote one", readiness: "quote readiness" },
       has_snapshot: true,
     });
     expect(body.timeline.map((event: { kind: string }) => event.kind)).toEqual([
       "first_seen",
-      "stage_change",
+      "readiness_change",
       "evidence_added",
     ]);
     expect(body.timeline.map((event: { occurred_at: string }) => event.occurred_at)).toEqual([
@@ -581,13 +477,12 @@ describe("api read", () => {
     expect(body.checklist).toEqual([{ item: "population_scale", answer: "yes", note: "Large" }]);
     expect(body.score_reasons).toEqual({ relevance: "Good fit" });
     expect(body.risk_reasons).toEqual(["Reviewed"]);
-    expect(body.professional_tasks).toEqual(["case_management"]);
   });
 
   it("returns 404 for a missing initiative", async () => {
     const res = await get("/api/initiatives/9999");
     expect(res.statusCode).toBe(404);
-    expect(res.json()).toEqual({ detail: "Initiative not found" });
+    expect(res.json()).toEqual({ detail: "Technology not found" });
   });
 
   it("serves snapshots", async () => {

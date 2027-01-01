@@ -18,14 +18,11 @@ const SettingsSchema = z.object({
   perDomainDelayS: z.coerce.number().min(0).default(2),
   maxFetchPerRun: z.coerce.number().int().min(0).default(400),
   maxLlmDocsPerRun: z.coerce.number().int().min(0).default(300),
-  /** Share of each run's pages and model calls kept for the technology lane. */
-  techShare: z.coerce.number().min(0).max(1).default(0.3),
   maxItemsPerSource: z.coerce.number().int().min(1).default(20),
   runIntervalHours: z.coerce.number().positive().default(24),
   timezone: z.string().default("Asia/Singapore"),
-  queueSize: z.coerce.number().int().min(1).default(35),
-  /** How many of the queueSize weekly items are new technologies. */
-  queueTechSize: z.coerce.number().int().min(0).default(10),
+  /** The most technologies put up for review in one week. */
+  queueSize: z.coerce.number().int().min(1).default(25),
   staticDir: z.string().nullable().default(null),
   sessionDays: z.coerce.number().int().min(1).default(30),
   cookieSecure: z.stringbool().default(false),

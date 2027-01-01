@@ -108,10 +108,10 @@ describe("llm", () => {
   });
 
   it("loads prompts", () => {
-    const merge = loadPrompt("merge_v1");
+    const merge = loadPrompt("merge_v2");
     expect(merge.startsWith("You decide whether two descriptions")).toBe(true);
     expect(merge).toContain("JSON");
-    for (const name of ["extract_v1", "merge_v1", "assess_v1"]) {
+    for (const name of ["extract_v2", "merge_v2", "assess_v2"]) {
       expect(loadPrompt(name)).toContain("JSON");
     }
   });

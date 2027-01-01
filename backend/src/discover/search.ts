@@ -14,18 +14,13 @@ export type SearchHit = {
   text: string | null;
 };
 
-const LANG: Record<string, string> = { en: "english", ja: "japanese", ko: "korean", zh: "chinese" };
-const GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 const OPENALEX_URL = "https://api.openalex.org/works";
-/** Both services refuse requests at busy times and accept them again shortly after. */
+/** OpenAlex refuses requests at busy times and accepts them again shortly after. */
 const RETRY_WAITS_S = [15, 40];
-/** After this many failed queries in a row an engine is left alone for the rest of the run. */
-export const ENGINE_FAILURE_LIMIT = 4;
-/** Technology searches are broader, so only their best matches are read. */
-export const MAX_ITEMS_PER_TECH_QUERY = 10;
-
-type GdeltArticle = { url?: string; title?: string | null; seendate?: string | null };
-type GdeltResponse = { articles?: GdeltArticle[] };
+/** After this many failed queries in a row the search is left alone for the rest of the run. */
+export const FAILURE_LIMIT = 4;
+/** Searches are broad, so only their best matches are read. */
+export const MAX_ITEMS_PER_QUERY = 10;
 
 type OpenAlexWork = {
   id?: string;
@@ -38,67 +33,11 @@ type OpenAlexWork = {
 };
 type OpenAlexResponse = { results?: OpenAlexWork[] };
 
-function parseSeenDate(value: string | null | undefined): Date | null {
-  if (!value) return null;
-  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(value);
-  if (!m) return null;
-  return new Date(
-    Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])),
-  );
-}
-
 function parsePublicationDate(value: string | null | undefined): Date | null {
   if (!value) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return null;
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-}
-
-export async function gdeltSearch(
-  fetcher: Fetcher,
-  query: string,
-  language: string,
-  timespan = "7d",
-  maxRecords = 50,
-): Promise<SearchHit[]> {
-  const params: Record<string, string> = {
-    query: `${query} sourcelang:${LANG[language]}`,
-    mode: "artlist",
-    format: "json",
-    maxrecords: String(maxRecords),
-    timespan,
-    sort: "datedesc",
-  };
-  const result = await fetcher
-    .get(GDELT_URL, { checkRobots: false, params, retryWaitsS: RETRY_WAITS_S })
-    .catch((err: unknown) => {
-      if (err instanceof FetchError && err.message.startsWith("HTTP 429")) {
-        throw new FetchError("GDELT rate limited");
-      }
-      throw err;
-    });
-  const body = new TextDecoder().decode(result.content);
-  if (body.startsWith("Please limit requests")) throw new FetchError("GDELT rate limited");
-  let data: unknown;
-  try {
-    data = JSON.parse(body);
-  } catch {
-    throw new FetchError("GDELT returned non-JSON: " + body.slice(0, 80));
-  }
-  const articles = (data as GdeltResponse | null)?.articles;
-  if (!Array.isArray(articles)) return [];
-  const hits: SearchHit[] = [];
-  for (const article of articles) {
-    if (!article || typeof article !== "object" || !article.url) continue;
-    hits.push({
-      url: article.url,
-      title: article.title ?? null,
-      published_at: parseSeenDate(article.seendate),
-      language,
-      text: null,
-    });
-  }
-  return hits;
 }
 
 export function reconstructAbstract(inverted: Record<string, number[]> | null | undefined): string {
@@ -165,7 +104,6 @@ export async function discoverQueries(
   db: Db,
   fetcher: Fetcher,
   now: Date,
-  maxItemsPerQuery = 25,
   openalexApiKey = "",
 ): Promise<DiscoverStats> {
   const stats = emptyDiscoverStats();
@@ -178,53 +116,41 @@ export async function discoverQueries(
     .all();
   const known = new Set(db.select({ url: documents.url }).from(documents).all().map((row) => row.url));
 
-  const failuresInARow = new Map<string, number>();
+  const fromDate = ymd(new Date(now.getTime() - 90 * 86_400_000));
+  let failuresInARow = 0;
   for (const query of rotateDaily(due, now)) {
     stats.queries_run++;
-    for (const engine of query.engines) {
-      const failures = failuresInARow.get(engine) ?? 0;
-      if (failures >= ENGINE_FAILURE_LIMIT) continue;
-      try {
-        let hits: SearchHit[];
-        if (engine === "gdelt") {
-          const timespan = query.last_run_at ? "7d" : "30d";
-          hits = await gdeltSearch(fetcher, query.text, query.language, timespan);
-        } else if (engine === "openalex") {
-          const fromDate = ymd(new Date(now.getTime() - 90 * 86_400_000));
-          hits = await openalexSearch(fetcher, query.text, fromDate, 25, openalexApiKey);
-        } else {
-          continue;
-        }
-        failuresInARow.set(engine, 0);
-        const most = query.lane === "technology" ? Math.min(MAX_ITEMS_PER_TECH_QUERY, maxItemsPerQuery) : maxItemsPerQuery;
-        for (const hit of hits.slice(0, most)) {
-          const url = normaliseUrl(hit.url);
-          if (known.has(url)) continue;
-          db.insert(documents)
-            .values({
-              url,
-              query_id: query.id,
-              title: hit.title,
-              published_at: hit.published_at,
-              language: hit.language ?? query.language,
-              text: hit.text,
-              status: "new",
-              discovered_at: now,
-            })
-            .run();
-          known.add(url);
-          stats.new_documents++;
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        stats.errors.push(`Query '${query.text}' (${engine}): ${message}`);
-        failuresInARow.set(engine, failures + 1);
-        if (failures + 1 === ENGINE_FAILURE_LIMIT) {
-          stats.errors.push(`${engine}: skipped for the rest of this run after ${ENGINE_FAILURE_LIMIT} failures in a row`);
-        }
+    try {
+      const hits = await openalexSearch(fetcher, query.text, fromDate, 25, openalexApiKey);
+      failuresInARow = 0;
+      for (const hit of hits.slice(0, MAX_ITEMS_PER_QUERY)) {
+        const url = normaliseUrl(hit.url);
+        if (known.has(url)) continue;
+        db.insert(documents)
+          .values({
+            url,
+            query_id: query.id,
+            title: hit.title,
+            published_at: hit.published_at,
+            language: hit.language ?? query.language,
+            text: hit.text,
+            status: "new",
+            discovered_at: now,
+          })
+          .run();
+        known.add(url);
+        stats.new_documents++;
       }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      stats.errors.push(`Query '${query.text}': ${message}`);
+      failuresInARow++;
     }
     db.update(queries).set({ last_run_at: now }).where(eq(queries.id, query.id)).run();
+    if (failuresInARow === FAILURE_LIMIT) {
+      stats.errors.push(`Search stopped for this run after ${FAILURE_LIMIT} failures in a row`);
+      break;
+    }
   }
 
   return stats;

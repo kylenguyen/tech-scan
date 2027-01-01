@@ -15,6 +15,13 @@
       "when": 1798182504804,
       "tag": "0001_technology_lane",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798785835478,
+      "tag": "0002_technology_only",
+      "breakpoints": true
     }
   ]
 }

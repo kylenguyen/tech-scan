@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import type { Db } from "../db/index.ts";
 import { documents } from "../db/schema.ts";
-import { documentsByLane, shareByLane } from "../lanes.ts";
 import { FetchError, type Fetcher, RobotsDisallowed } from "./http.ts";
 import { contentHash, htmlToText, pdfToText } from "./text.ts";
 
@@ -16,16 +15,14 @@ export async function fetchPending(
   snapshotDir: string,
   limit: number,
   now: Date,
-  techShare = 0,
 ): Promise<FetchStats> {
   const stats: FetchStats = { fetched: 0, failed: 0, blocked: 0, duplicates: 0 };
-  const order = [asc(documents.discovered_at), asc(documents.id)];
-  const chosen = shareByLane(documentsByLane(db, "new", order), limit, techShare).map((doc) => doc.id);
   const pending = db
     .select()
     .from(documents)
-    .where(inArray(documents.id, chosen))
-    .orderBy(...order)
+    .where(eq(documents.status, "new"))
+    .orderBy(asc(documents.discovered_at), asc(documents.id))
+    .limit(limit)
     .all();
 
   for (const doc of pending) {

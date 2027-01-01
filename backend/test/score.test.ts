@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Db } from "../src/db/index.ts";
 import { initiatives, llmCalls, type NewInitiative } from "../src/db/schema.ts";
-import { toBlob } from "../src/embed.ts";
 import { FakeLLM } from "../src/llm.ts";
 import {
   evidenceComponent,
-  maturityComponent,
   noveltyComponent,
   priority,
+  readinessComponent,
   scoreInitiatives,
   suggestLabel,
 } from "../src/score.ts";
@@ -34,17 +33,16 @@ describe("score", () => {
   it("computes components", () => {
     expect(evidenceComponent("rct")).toEqual([5, "Evidence level: rct"]);
     expect(evidenceComponent(null)).toEqual([1, "Evidence level: not stated"]);
-    expect(maturityComponent("evaluated")).toEqual([4, "Stage: evaluated"]);
+    expect(readinessComponent("on_market")).toEqual([4, "Readiness: on market"]);
   });
 
   it("computes novelty", () => {
     const now = new Date("2026-12-06T12:00:00Z");
     const recent = new Date("2026-12-03T12:00:00Z");
     const old = new Date("2026-11-06T12:00:00Z");
-    expect(noveltyComponent("SG", old, "Twin", now)).toEqual([1, "Singapore initiative (baseline)"]);
-    expect(noveltyComponent("GB", old, "Twin", now)).toEqual([1, "Similar to 'Twin' in Singapore"]);
-    expect(noveltyComponent("GB", recent, null, now)).toEqual([5, "First seen 03 Dec 2026"]);
-    expect(noveltyComponent("GB", old, null, now)).toEqual([3, "Tracked since 06 Nov 2026"]);
+    expect(noveltyComponent(old, "Twin", now)).toEqual([1, "Similar to 'Twin' in Singapore"]);
+    expect(noveltyComponent(recent, null, now)).toEqual([5, "First seen 03 Dec 2026"]);
+    expect(noveltyComponent(old, null, now)).toEqual([3, "Tracked since 06 Nov 2026"]);
   });
 
   it("computes priority", () => {
@@ -59,32 +57,21 @@ describe("score", () => {
       relevance: "Fits well",
       novelty: "Tracked since 06 Nov 2026",
       evidence: "Evidence level: rct",
-      maturity: "Stage: scaled",
+      maturity: "Readiness: in use",
       transferability: "Transfers well",
     };
-    expect(suggestLabel("SG", scores, reasons, 4.2)).toEqual([
+    expect(suggestLabel({ ...scores, novelty: 1 }, { ...reasons, novelty: "Similar to 'Pair' in Singapore" }, 4.2)).toEqual([
       "known_in_sg",
       0.9,
-      "Tracked since 06 Nov 2026",
+      "Similar to 'Pair' in Singapore",
     ]);
-    expect(suggestLabel("GB", { ...scores, relevance: 2 }, { ...reasons, relevance: "Off topic" }, 3.5)).toEqual([
+    expect(suggestLabel({ ...scores, relevance: 2 }, { ...reasons, relevance: "Off topic" }, 3.5)).toEqual([
       "not_relevant",
       0.85,
       "Low relevance: Off topic",
     ]);
-    expect(suggestLabel("GB", scores, reasons, 4.4)).toEqual([
-      "shortlist",
-      0.7,
-      "Priority 4.40 is at or above 4.0",
-    ]);
-    expect(suggestLabel("GB", scores, reasons, 3.0)).toEqual(["file", 0.95, "Priority 3.00 is below 4.0"]);
-    expect(suggestLabel("GB", scores, reasons, 3.6)[0]).toBe("file");
-    expect(suggestLabel("GB", scores, reasons, 3.6, "technology")).toEqual([
-      "shortlist",
-      0.55,
-      "Priority 3.60 is at or above 3.5",
-    ]);
-    expect(suggestLabel("GB", scores, reasons, 3.4, "technology")[0]).toBe("file");
+    expect(suggestLabel(scores, reasons, 3.9)).toEqual(["shortlist", 0.7, "Priority 3.90 is at or above 3.5"]);
+    expect(suggestLabel(scores, reasons, 3.4)).toEqual(["file", 0.55, "Priority 3.40 is below 3.5"]);
   });
 
   it("scores with the LLM", async () => {
@@ -95,11 +82,12 @@ describe("score", () => {
       country: "GB",
       implementing_org: "Helping Hands",
       summary: "A chatbot that helps families find support.",
-      stage: "pilot",
+      readiness: "tested",
       evidence_level: "descriptive",
       first_seen_at: new Date("2026-11-20T00:00:00Z"),
     });
     const reply = {
+      problems: ["early_needs"],
       relevance: { score: 5, reason: "Directly helps families." },
       transferability: { score: 4, reason: "Needs modest adaptation." },
       checklist: [
@@ -107,7 +95,7 @@ describe("score", () => {
         { item: "legal_data", answer: "partly", note: "Needs PDPA review." },
         { item: "cultural_language", answer: "yes", note: "Multilingual ready." },
         { item: "cost_vendor", answer: "unknown", note: "No vendor info." },
-        { item: "pillar_fit", answer: "yes", note: "Fits pillar A." },
+        { item: "practical_use", answer: "yes", note: "An agency could run it." },
       ],
       risk_level: "medium",
       risk_reasons: ["Privacy risk from client data."],
@@ -126,7 +114,7 @@ describe("score", () => {
       maturity: 3,
       transferability: 4,
     });
-    expect(updated.priority).toBe(3.9);
+    expect(updated.priority).toBe(4.05);
     expect(updated.checklist).toHaveLength(5);
     expect(updated.risk_level).toBe("medium");
 
@@ -134,7 +122,7 @@ describe("score", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({
       model: "fake-llm",
-      prompt_version: "assess_v1",
+      prompt_version: "assess_v2",
       initiative_id: inserted.id,
       input_tokens: 10,
       output_tokens: 5,
@@ -143,69 +131,6 @@ describe("score", () => {
     expect(llm.calls).toHaveLength(1);
     const payload = JSON.parse(llm.calls[0][1]);
     expect(payload.name).toBe("Family Support Bot");
-  });
-
-  it("skips the LLM for Singapore", async () => {
-    const db = testDb();
-    const now = new Date("2026-12-20T00:00:00Z");
-    const inserted = insertInitiative(db, {
-      name: "SG Family Portal",
-      country: "SG",
-      stage: "pilot",
-      evidence_level: "rct",
-      first_seen_at: new Date("2026-12-01T00:00:00Z"),
-    });
-    const llm = new FakeLLM([]);
-
-    expect(await scoreInitiatives(db, llm, now)).toBe(1);
-
-    const updated = loadInitiative(db, inserted.id);
-    expect(updated.needs_scoring).toBe(false);
-    expect(updated.scores.relevance).toBe(3);
-    expect(updated.scores.transferability).toBe(3);
-    expect(updated.score_reasons.relevance).toBe("Singapore baseline, not assessed");
-    expect(updated.score_reasons.transferability).toBe("Singapore baseline, not assessed");
-    expect(updated.checklist).toEqual([]);
-    expect(updated.risk_level).toBeNull();
-    expect(updated.suggested_label).toBe("known_in_sg");
-    expect(updated.priority).toBeGreaterThan(0);
-    expect(llm.calls).toHaveLength(0);
-    expect(assessCalls(db)).toHaveLength(0);
-  });
-
-  it("marks Singapore twins", async () => {
-    const db = testDb();
-    const now = new Date("2026-12-20T00:00:00Z");
-    const embedding = new Float32Array([1, 0, 0, 0]);
-    insertInitiative(db, {
-      name: "Singapore Family App",
-      country: "SG",
-      embedding: toBlob(embedding),
-      needs_scoring: false,
-    });
-    const inserted = insertInitiative(db, {
-      name: "Family App",
-      country: "GB",
-      embedding: toBlob(embedding),
-      first_seen_at: new Date("2026-11-20T00:00:00Z"),
-    });
-    const llm = new FakeLLM([
-      {
-        relevance: { score: 4, reason: "Relevant to families." },
-        transferability: { score: 4, reason: "Easily adapted." },
-        risk_level: "low",
-      },
-    ]);
-
-    expect(await scoreInitiatives(db, llm, now)).toBe(1);
-
-    const updated = loadInitiative(db, inserted.id);
-    expect(updated.needs_scoring).toBe(false);
-    expect(updated.scores.novelty).toBe(1);
-    expect(updated.score_reasons.novelty).toBe("Similar to 'Singapore Family App' in Singapore");
-    expect(updated.suggested_label).toBe("known_in_sg");
-    expect(updated.suggested_confidence).toBe(0.9);
-    expect(updated.suggested_reason).toBe("Similar to 'Singapore Family App' in Singapore");
   });
 
   it("leaves invalid assessments for retry", async () => {

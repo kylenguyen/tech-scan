@@ -15,7 +15,7 @@ describe("api schemas", () => {
       .insert(initiatives)
       .values({
         name: "Family assistant",
-        pillars: ["A"],
+        problems: ["scams"],
         scores: { relevance: 4, novelty: 3 },
         first_seen_at: new Date(Date.UTC(2026, 11, 21, 3, 0, 0)),
       })
@@ -24,7 +24,7 @@ describe("api schemas", () => {
     const summary = toSummary(row, 3);
     expect(summary.id).toBe(row.id);
     expect(summary.name).toBe("Family assistant");
-    expect(summary.pillars).toEqual(["A"]);
+    expect(summary.problems).toEqual(["scams"]);
     expect(summary.scores).toEqual({ relevance: 4, novelty: 3 });
     expect(summary.first_seen_at).toBe("2026-12-21T03:00:00Z");
     expect(summary.evidence_count).toBe(3);

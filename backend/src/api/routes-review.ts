@@ -19,7 +19,7 @@ function requireInitiative(ctx: AppContext, id: number): Initiative {
   const initiative = Number.isInteger(id)
     ? ctx.db.select().from(initiatives).where(eq(initiatives.id, id)).get()
     : undefined;
-  if (!initiative) throw new HttpError(404, "Initiative not found");
+  if (!initiative) throw new HttpError(404, "Technology not found");
   return initiative;
 }
 
@@ -39,7 +39,6 @@ export function registerReviewRoutes(app: FastifyInstance, ctx: AppContext): voi
     const items: QueueEntry[] = rows.map(({ item, initiative }) => ({
       queue_item_id: item.id,
       position: item.position,
-      reason: item.reason as QueueEntry["reason"],
       status: item.status as QueueEntry["status"],
       initiative: toSummary(initiative, evidenceCount(ctx, initiative.id)),
     }));

@@ -27,7 +27,6 @@ function evidence(overrides: Record<string, unknown> = {}) {
   return EvidenceSchema.parse({
     initiative_name: "FamilyLink",
     country: "GB",
-    pillars: ["A"],
     what_it_does: "A digital family support service for parents.",
     ...overrides,
   });
@@ -44,7 +43,7 @@ function addDocument(db: Db, url = "https://example.com/a"): number {
 function addExtraction(db: Db, documentId: number, data: Record<string, unknown>): number {
   return db
     .insert(extractions)
-    .values({ document_id: documentId, data, model: "fake-llm", prompt_version: "extract_v1" })
+    .values({ document_id: documentId, data, model: "fake-llm", prompt_version: "extract_v2" })
     .returning({ id: extractions.id })
     .get().id;
 }
@@ -97,22 +96,17 @@ describe("resolve", () => {
       partners: ["Partner A"],
       vendors: ["Vendor A"],
       funders: ["Funder A"],
-      pillars: ["A", "B"],
-      areas: ["early_childhood"],
-      professional_tasks: ["case_management"],
-      ecosystem_mechanisms: ["grants_funds"],
-      tech_types: ["genai"],
+      tech_areas: ["ai_assistants"],
       target_population: "Parents of young children",
       problem_addressed: "Families struggle to find support.",
       what_it_does: "A digital family support service for parents.",
-      stage: "pilot",
+      readiness: "tested",
       start_date: "2024-03",
       scale: "500 families",
       funding: "S$1m",
       outcomes_claimed: "Faster referrals",
       evidence_level: "descriptive",
       risks_noted: ["privacy"],
-      extraction_confidence: 0.8,
     });
     const exId = addExtraction(db, docId, ev);
 
@@ -128,16 +122,12 @@ describe("resolve", () => {
     expect(row.summary).toBe(ev.what_it_does);
     expect(row.problem_addressed).toBe(ev.problem_addressed);
     expect(row.target_population).toBe(ev.target_population);
-    expect(row.pillars).toEqual(["A", "B"]);
-    expect(row.areas).toEqual(["early_childhood"]);
-    expect(row.professional_tasks).toEqual(["case_management"]);
-    expect(row.ecosystem_mechanisms).toEqual(["grants_funds"]);
-    expect(row.tech_types).toEqual(["genai"]);
+    expect(row.tech_areas).toEqual(["ai_assistants"]);
     expect(row.partners).toEqual(["Partner A"]);
     expect(row.vendors).toEqual(["Vendor A"]);
     expect(row.funders).toEqual(["Funder A"]);
     expect(row.risks).toEqual(["privacy"]);
-    expect(row.stage).toBe("pilot");
+    expect(row.readiness).toBe("tested");
     expect(row.evidence_level).toBe("descriptive");
     expect(row.start_date).toBe("2024-03");
     expect(row.scale).toBe("500 families");
@@ -154,8 +144,8 @@ describe("resolve", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       kind: "first_seen",
-      from_stage: null,
-      to_stage: "pilot",
+      from_readiness: null,
+      to_readiness: "tested",
       document_id: docId,
       occurred_at: NOW,
     });
@@ -257,7 +247,7 @@ describe("resolve", () => {
     expect(stats).toEqual({ new: 0, merged: 1, llm_decisions: 1 });
     expect(allInitiatives(db)).toHaveLength(1);
     expect(llm.calls).toHaveLength(1);
-    expect(llm.calls[0][0]).toBe(loadPrompt("merge_v1"));
+    expect(llm.calls[0][0]).toBe(loadPrompt("merge_v2"));
     expect(llm.calls[0][1]).toBe(
       [
         "Description 1 (new evidence)",
@@ -266,7 +256,7 @@ describe("resolve", () => {
         "Organisation: unknown",
         "What it does: Another family programme for parents.",
         "",
-        "Description 2 (existing initiative)",
+        "Description 2 (existing entry)",
         "Name: FamilyLink",
         "Country: GB",
         "Organisation: Org A",
@@ -341,16 +331,16 @@ describe("resolve", () => {
     });
   });
 
-  it("merges fields and moves the stage forward", async () => {
+  it("merges fields and moves readiness forward", async () => {
     const db = testDb();
     const existingBlob = toBlob(new Float32Array([1, 0]));
     const existing = addInitiative(db, {
       name: "FamilyLink",
       country: "GB",
-      stage: "pilot",
+      readiness: "tested",
       evidence_level: "descriptive",
       funding: null,
-      tech_types: ["genai"],
+      tech_areas: ["ai_assistants"],
       risks: ["privacy"],
       needs_scoring: false,
       embedding: existingBlob,
@@ -363,10 +353,10 @@ describe("resolve", () => {
       evidence({
         initiative_name: "Family-Link",
         country: "GB",
-        stage: "scaled",
+        readiness: "in_use",
         evidence_level: "rct",
         funding: "S$2m",
-        tech_types: ["chatbots", "genai"],
+        tech_areas: ["safety", "ai_assistants"],
         risks_noted: ["bias"],
         implementing_org: "New Org",
       }),
@@ -381,9 +371,9 @@ describe("resolve", () => {
     expect(stats).toEqual({ new: 0, merged: 1, llm_decisions: 0 });
 
     const row = allInitiatives(db)[0];
-    expect(row.stage).toBe("scaled");
+    expect(row.readiness).toBe("in_use");
     expect(row.funding).toBe("S$2m");
-    expect(row.tech_types).toEqual(["genai", "chatbots"]);
+    expect(row.tech_areas).toEqual(["ai_assistants", "safety"]);
     expect(row.risks).toEqual(["privacy", "bias"]);
     expect(row.evidence_level).toBe("rct");
     expect(row.implementing_org).toBe("New Org");
@@ -393,29 +383,29 @@ describe("resolve", () => {
 
     const events = eventsFor(db, existing.id);
     expect(events).toHaveLength(2);
-    const stageEvent = events.find((event) => event.kind === "stage_change");
-    expect(stageEvent).toMatchObject({
-      from_stage: "pilot",
-      to_stage: "scaled",
+    const move = events.find((event) => event.kind === "readiness_change");
+    expect(move).toMatchObject({
+      from_readiness: "tested",
+      to_readiness: "in_use",
       document_id: docId,
       occurred_at: NOW,
     });
     expect(events.some((event) => event.kind === "evidence_added")).toBe(true);
   });
 
-  it("never moves the stage back", async () => {
+  it("never moves readiness back", async () => {
     const db = testDb();
     const existing = addInitiative(db, {
       name: "FamilyLink",
       country: "GB",
-      stage: "scaled",
+      readiness: "in_use",
       embedding: toBlob(new Float32Array([1, 0])),
     });
     const docId = addDocument(db);
     addExtraction(
       db,
       docId,
-      evidence({ initiative_name: "Family-Link", country: "GB", stage: "pilot" }),
+      evidence({ initiative_name: "Family-Link", country: "GB", readiness: "tested" }),
     );
 
     const stats = await resolvePending(
@@ -426,7 +416,7 @@ describe("resolve", () => {
     );
     expect(stats).toEqual({ new: 0, merged: 1, llm_decisions: 0 });
     const row = allInitiatives(db)[0];
-    expect(row.stage).toBe("scaled");
+    expect(row.readiness).toBe("in_use");
     expect(eventsFor(db, existing.id).map((event) => event.kind)).toEqual(["evidence_added"]);
   });
 

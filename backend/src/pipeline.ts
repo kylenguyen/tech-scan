@@ -7,7 +7,7 @@ import { discoverQueries } from "./discover/search.ts";
 import { TransformersEmbedder, type Embedder } from "./embed.ts";
 import { extractPending } from "./extract/extractor.ts";
 import { fetchPending } from "./fetch/documents.ts";
-import { Fetcher, GDELT_HOST } from "./fetch/http.ts";
+import { Fetcher } from "./fetch/http.ts";
 import { DeepSeekClient, type LLMClient } from "./llm.ts";
 import { buildQueue, weekStartFor } from "./queue.ts";
 import { resolvePending } from "./resolve.ts";
@@ -25,7 +25,6 @@ export type PipelineDeps = {
   llm?: LLMClient;
   embedder?: Embedder;
   nowFn?: () => Date;
-  rng?: () => number;
   skipDiscover?: boolean;
 };
 
@@ -102,7 +101,6 @@ export async function runPipeline(
         userAgent: settings.userAgent,
         timeoutS: settings.requestTimeoutS,
         perDomainDelayS: settings.perDomainDelayS,
-        domainDelays: { [GDELT_HOST]: 6 },
       });
     let llm = deps.llm;
     if (!llm) {
@@ -116,25 +114,17 @@ export async function runPipeline(
     const embedder =
       deps.embedder ??
       new TransformersEmbedder(settings.embedModel, modelCacheDir(settings), settings.embedDtype);
-    const rng = deps.rng ?? Math.random;
 
     if (!deps.skipDiscover) {
       const feeds = await discoverFeeds(db, fetcher, now, settings.maxItemsPerSource);
-      const queries = await discoverQueries(db, fetcher, now, 25, settings.openalexApiKey);
+      const queries = await discoverQueries(db, fetcher, now, settings.openalexApiKey);
       stats.sources_polled = feeds.sources_polled;
       stats.queries_run = queries.queries_run;
       stats.new_documents = feeds.new_documents + queries.new_documents;
       stats.errors = [...feeds.errors, ...queries.errors].slice(0, 50);
     }
 
-    const fetched = await fetchPending(
-      db,
-      fetcher,
-      snapshotDir(settings),
-      settings.maxFetchPerRun,
-      now,
-      settings.techShare,
-    );
+    const fetched = await fetchPending(db, fetcher, snapshotDir(settings), settings.maxFetchPerRun, now);
     stats.fetched = fetched.fetched;
     stats.fetch_failed = fetched.failed;
     stats.blocked = fetched.blocked;
@@ -143,7 +133,6 @@ export async function runPipeline(
     const extracted = await extractPending(db, llm, {
       limit: settings.maxLlmDocsPerRun,
       concurrency: settings.llmConcurrency,
-      techShare: settings.techShare,
     });
     stats.rejected = extracted.rejected;
     stats.extracted = extracted.extracted;
@@ -158,14 +147,7 @@ export async function runPipeline(
 
     stats.scored = await scoreInitiatives(db, llm, now, settings.llmConcurrency);
 
-    stats.queued = buildQueue(
-      db,
-      weekStartFor(now, settings.timezone),
-      settings.queueSize,
-      rng,
-      false,
-      settings.queueTechSize,
-    );
+    stats.queued = buildQueue(db, weekStartFor(now, settings.timezone), settings.queueSize);
 
     sumLlmTokens();
     const finishedAt = (deps.nowFn ?? utcnow)();

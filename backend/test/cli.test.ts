@@ -26,7 +26,7 @@ describe("cli", () => {
 
     c = collector();
     expect(await main(["seed"], c.io, env)).toBe(0);
-    expect(c.out).toEqual(["Seeded 50 sources and 71 queries, added 7 Singapore tools"]);
+    expect(c.out).toEqual(["Seeded 16 sources and 40 queries, switched off 0"]);
 
     c = collector();
     expect(

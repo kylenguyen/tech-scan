@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   FetchError,
   Fetcher,
-  GDELT_HOST,
   MAX_BYTES,
   MAX_RETRY_WAIT_S,
   RobotsDisallowed,
@@ -22,7 +21,6 @@ function makeFetcher(
   handler: Handler,
   options: {
     clock?: number[];
-    domainDelays?: Record<string, number>;
   } = {},
 ) {
   const fetch = fakeFetch(handler);
@@ -34,7 +32,6 @@ function makeFetcher(
       sleeps.push(seconds);
     },
     clock: fakeClock(options.clock ?? [100]),
-    domainDelays: options.domainDelays,
   });
   return { fetcher, fetch, sleeps };
 }
@@ -155,17 +152,6 @@ describe("polite HTTP fetcher", () => {
     expect((error as Error).message).toBe("HTTP 429 for https://ex.org/a");
     expect(fetch.requests).toHaveLength(2);
     expect(sleeps).toEqual([MAX_RETRY_WAIT_S]);
-  });
-
-  it("uses per-domain delays", async () => {
-    const { fetcher, sleeps } = makeFetcher(() => new Response("ok", { status: 200 }), {
-      clock: [100, 101],
-      domainDelays: { [GDELT_HOST]: 6 },
-    });
-    const url = `https://${GDELT_HOST}/api/v2/doc/doc`;
-    await fetcher.get(url, { checkRobots: false });
-    await fetcher.get(url, { checkRobots: false });
-    expect(sleeps).toEqual([5]);
   });
 
   it("refuses huge responses", async () => {

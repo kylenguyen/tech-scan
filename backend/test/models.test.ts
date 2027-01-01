@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { like, sql } from "drizzle-orm";
 import { initDb } from "../src/db/index.ts";
 import { documents, initiatives, queueItems } from "../src/db/schema.ts";
-import { LABEL_KEYS, LABELS, PILLARS, STAGES, codes } from "../src/taxonomy.ts";
+import { LABEL_KEYS, LABELS, READINESS, codes } from "../src/taxonomy.ts";
 import { testDb } from "./helpers.ts";
 
 describe("models", () => {
@@ -37,7 +37,7 @@ describe("models", () => {
   it("fills initiative defaults", () => {
     const db = testDb();
     const row = db.insert(initiatives).values({ name: "X" }).returning().get();
-    expect(row.pillars).toEqual([]);
+    expect(row.tech_areas).toEqual([]);
     expect(row.scores).toEqual({});
     expect(row.checklist).toEqual([]);
     expect(row.needs_scoring).toBe(true);
@@ -61,12 +61,12 @@ describe("models", () => {
     const db = testDb();
     const initiative = db.insert(initiatives).values({ name: "X" }).returning().get();
     db.insert(queueItems)
-      .values({ week_start: "2026-01-05", initiative_id: initiative.id, position: 1, reason: "top" })
+      .values({ week_start: "2026-01-05", initiative_id: initiative.id, position: 1 })
       .run();
     let error: unknown;
     try {
       db.insert(queueItems)
-        .values({ week_start: "2026-01-05", initiative_id: initiative.id, position: 2, reason: "explore" })
+        .values({ week_start: "2026-01-05", initiative_id: initiative.id, position: 2 })
         .run();
     } catch (e) {
       error = e;
@@ -78,21 +78,20 @@ describe("models", () => {
     const db = testDb();
     db.insert(initiatives)
       .values([
-        { name: "first", pillars: ["A", "B"] },
-        { name: "second", pillars: ["C"] },
+        { name: "first", problems: ["scams", "early_needs"] },
+        { name: "second", problems: ["family_violence"] },
       ])
       .run();
     const rows = db
       .select({ name: initiatives.name })
       .from(initiatives)
-      .where(like(initiatives.pillars, '%"B"%'))
+      .where(like(initiatives.problems, '%"early_needs"%'))
       .all();
     expect(rows.map((row) => row.name)).toEqual(["first"]);
   });
 
   it("lists codes in order", () => {
-    expect(codes(PILLARS)).toEqual(["A", "B", "C"]);
+    expect(codes(READINESS)).toEqual(["prototype", "tested", "on_market", "in_use"]);
     expect(Object.keys(LABEL_KEYS)).toEqual(Object.keys(LABELS));
-    expect(codes(STAGES)).toHaveLength(6);
   });
 });
