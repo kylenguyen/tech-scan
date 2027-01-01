@@ -175,7 +175,12 @@ export function registerReadRoutes(app: FastifyInstance, ctx: AppContext): void 
         db
           .select()
           .from(initiatives)
-          .where(newThisWeek)
+          .where(
+            and(
+              newThisWeek,
+              sql`coalesce(${initiatives.label}, ${initiatives.suggested_label}, '') not in ('not_relevant', 'known_in_sg')`,
+            ),
+          )
           .orderBy(sql`${initiatives.priority} is null`, desc(initiatives.priority), desc(initiatives.id))
           .limit(10)
           .all(),

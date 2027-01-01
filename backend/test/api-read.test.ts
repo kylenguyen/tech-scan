@@ -112,6 +112,12 @@ describe("api read", () => {
       priority: 1,
       first_seen_at: lastWeek,
     });
+    addInitiative({
+      name: "Known",
+      priority: 5,
+      suggested_label: "known_in_sg",
+      first_seen_at: thisWeek,
+    });
 
     db.insert(queueItems)
       .values([
@@ -147,7 +153,7 @@ describe("api read", () => {
 
     expect(body.week_start).toBe("2026-12-21");
     expect(body.kpis).toEqual({
-      new_this_week: 2,
+      new_this_week: 3,
       updates_this_week: 1,
       to_review: 3,
       review_minutes_left: 5,
