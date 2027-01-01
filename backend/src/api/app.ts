@@ -9,6 +9,7 @@ import { HttpError, type AppContext } from "./deps.ts";
 import { registerAuthRoutes } from "./routes-auth.ts";
 import { registerReadRoutes } from "./routes-read.ts";
 import { registerReviewRoutes } from "./routes-review.ts";
+import { registerScanRoutes } from "./routes-scan.ts";
 
 export async function createApp(settings: Settings, db: Db, nowFn: () => Date = utcnow): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
@@ -32,6 +33,7 @@ export async function createApp(settings: Settings, db: Db, nowFn: () => Date = 
   registerAuthRoutes(app, ctx);
   registerReadRoutes(app, ctx);
   registerReviewRoutes(app, ctx);
+  registerScanRoutes(app, ctx);
 
   const staticDir = settings.staticDir;
   const hasStatic = staticDir !== null && existsSync(join(staticDir, "index.html"));
