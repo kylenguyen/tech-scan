@@ -18,31 +18,30 @@ function AuthProbe() {
 }
 
 describe("api client and auth", () => {
-  it("builds query strings without empty params", async () => {
+  it("asks for one week or the latest", async () => {
+    const list = { week_start: null, weeks: [], entries: [], last_scan: null };
     const { calls } = mockApi({
-      "GET /api/initiatives?problem=scams&page=2": json({
-        items: [],
-        total: 0,
-        page: 2,
-        page_size: 25,
-      }),
+      "GET /api/list?week=2026-12-28": json(list),
+      "GET /api/list": json(list),
     });
 
-    await api.initiatives({ q: "", problem: "scams", page: 2 });
+    await api.weeklyList("2026-12-28");
+    await api.weeklyList(null);
 
-    expect(calls[0].url).toBe("/api/initiatives?problem=scams&page=2");
+    expect(calls[0].url).toBe("/api/list?week=2026-12-28");
+    expect(calls[1].url).toBe("/api/list");
   });
 
   it("throws ApiError with the detail", async () => {
     mockApi({
-      "POST /api/initiatives/7/label": json({ detail: "Reviewer role required" }, 403),
+      "GET /api/technologies/99": json({ detail: "Technology not found" }, 404),
     });
 
-    const error = await api.label(7, { label: "shortlist" }).catch((e: unknown) => e);
+    const error = await api.technology(99).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).status).toBe(403);
-    expect((error as ApiError).message).toBe("Reviewer role required");
+    expect((error as ApiError).status).toBe(404);
+    expect((error as ApiError).message).toBe("Technology not found");
   });
 
   it("resolves 204 to undefined", async () => {

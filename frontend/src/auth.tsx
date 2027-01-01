@@ -8,7 +8,6 @@ import type { Me } from "./api/types";
 type AuthValue = {
   user: Me | null;
   loading: boolean;
-  isReviewer: boolean;
   signIn(username: string, password: string): Promise<void>;
   signOut(): Promise<void>;
 };
@@ -44,7 +43,6 @@ export function AuthProvider(props: { children: ReactNode }): JSX.Element {
       value={{
         user,
         loading,
-        isReviewer: user?.role === "reviewer",
         signIn,
         signOut,
       }}
