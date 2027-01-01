@@ -54,7 +54,7 @@ Out of scope:
 | A2.3 Scores and stages explained in place | T6, T7 | J1 |
 | A2.4 Says when nothing was found | T7 | "says what the publication does not say" |
 | A2.5 Says why this week has no list | T1, T7 | J3, "says why this week has no list" |
-| A3.1 The address is copied with an entry | T7 | J1 |
+| A3.1 The address is copied with an entry | T7, T10 | J1 |
 | A3.2 One action copies an entry | T6, T7 | J1 |
 | A4.1 Find by name or description | T5, T8 | J2 |
 | A4.2 Checked publications first | T1, T8 | J2 |
@@ -71,7 +71,7 @@ Out of scope:
 | A7.1 Loading looks like loading | T3, T7, T8, T9 | J3 |
 | A7.2 Plain errors with a way on | T3, T4, T7, T8, T9 | J3 |
 | A7.3 Sign in again and return | T4 | J3 |
-| A7.4 Pages open at the top or at the entry | T5, T7, T8 | J1, J2 |
+| A7.4 Pages open at the top or at the entry | T5, T7, T8, T10 | J1, J2 |
 | A7.5 Empty fields are named | T4 | J3 |
 
 ## Constraints and assumptions
@@ -122,6 +122,7 @@ Out of scope:
 | T7 | Show the whole week at once | T3, T5, T6 | 3 | worker |
 | T8 | Find a technology and see where it stands | T3, T5, T6 | 3 | worker |
 | T9 | Say which sources failed, why, and where | T3, T5 | 3 | worker |
+| T10 | Come back to the same place on the list | T5, T6, T7 | 4 | worker |
 
 ## Tasks
 
@@ -553,6 +554,34 @@ Out of scope:
   3. `(cd frontend && npm run typecheck && npm run lint)` → expect: exit 0
 - out_of_scope: `frontend/src/pages/scan-pages.css`, the tests about technologies, anything in `backend`
 
+### T10: Come back to the same place on the list
+- depends_on: [T5, T6, T7]
+- executor: worker
+- files: `frontend/src/scroll.ts`, `frontend/src/pages/WeeklyListPage.tsx`, `frontend/src/styles.css`, `frontend/src/test/navigation.test.tsx`, `frontend/src/test/weekly-list.test.tsx`
+- context:
+  - After a reader follows a title, the address ends in `#entry-42`. On Back, Chrome jumps to the element with that `id` instead of restoring the position the reader left. It restores the position when no element has that `id`. So the element's `id` must differ from the address. `useScrollToHash` does the jump itself on a first visit.
+  - Selecting an entry with the mouse just after "Copy for email" also copies the word `Copied`.
+- steps:
+  1. In `frontend/src/scroll.ts`, in `useScrollToHash`, look the element up with ``document.getElementById(`at-${hash.slice(1)}`)``. Extend the comment above the function to:
+     ```ts
+     /**
+      * Opens a page at the element its address names, once `ready` is true: `#entry-42` names the element with id `at-entry-42`.
+      * With equal names, the browser would jump to the element on Back instead of restoring the position.
+      */
+     ```
+  2. In `frontend/src/pages/WeeklyListPage.tsx`, change the article's id to ``id={`at-entry-${entry.id}`}``. Leave every address as it is.
+  3. In `frontend/src/styles.css`, after the `.ts-copy` rule, add `.ts-copy [role="status"] { user-select: none; }`, written over three lines like the other rules.
+  4. In `frontend/src/test/navigation.test.tsx`, give the target of `HookPage` the id `at-target` and look it up by that id. Its link stays `/a#target`.
+  5. In `frontend/src/test/weekly-list.test.tsx`, expect the ids `at-entry-42` and `at-entry-43` on the articles, and look up `at-entry-43` in "opens at the entry in the address". The addresses stay as they are.
+- test_cases:
+  - "opens a page at the element its address names" (existing, `navigation.test.tsx`): unchanged apart from the id. It also checks `document.getElementById("target")` is `null`.
+  - "opens at the entry in the address" (existing, `weekly-list.test.tsx`): the route `/?week=2027-01-04#entry-43` focuses the article `at-entry-43`, and `document.getElementById("entry-43")` is `null`.
+- verify:
+  1. `(cd frontend && npx vitest run src/test/navigation.test.tsx src/test/weekly-list.test.tsx)` → expect: exit 0, `16 passed`
+  2. `(cd frontend && npm test)` → expect: exit 0, no failed tests
+  3. `(cd frontend && npm run typecheck && npm run lint)` → expect: exit 0
+- out_of_scope: storing scroll positions, any change to addresses or links
+
 ## End-to-end verification
 
 Run in the integration worktree on `feature/design-improvements` once every task is merged. Every check must pass and every journey be proven before the feature is reported done.
@@ -566,8 +595,8 @@ User journeys:
 ### J1: Choose three picks and put them in an email
 - proves: G1, the reviewer sees the whole week at once and passes on picks with their links
 - start: set up as `docs/design-improvements/e2e.md` says; sign in on port 8791 at 1440 × 900
-- do: without scrolling, read the list. Follow title 7. Open "What the score and stages mean" there. Press "Copy for email" on entries 1, 5 and 7, pasting each into a text file. Then select entry 1 from its title to "Link to MSF" with the mouse, copy it and paste it. Scroll far down, choose Technologies in the top menu, and press Back. Repeat the first copy at 375 × 700
-- see: all 10 titles with stage and score are in view before any scrolling. "Tech Scan" in the header and the page heading start at the same left edge, and the account reads "reviewer" once. Every link is teal (`#00607A`) and underlined, except those in the menus. Title 7 leads to "City opens robot guide service at metro stations", at the top of the screen, with "State media. Performance claims need a second source" above "What is new" and "None found on its page" beside "Main limit". The help explains movement, and entry 7 is still there. "Copied" shows each time, and each paste holds the title, publisher, date, `https://` address, what is new and main limit, plus the warning for entry 7. The mouse copy includes `https://northfield-university.example/news/1`. Technologies opens at its top, and Back returns to the same place on the list
+- do: without scrolling, read the list. Follow title 7. Open "What the score and stages mean" there. Press "Copy for email" on entries 1, 5 and 7, pasting each into a text file. Then select entry 1 from its title to "Link to MSF" with the mouse, copy it and paste it. Scroll on past entry 7, open the technology of an entry that is then in view, and press Back. At 375 × 700, repeat the first copy, follow title 7, scroll on, choose Technologies in the bottom menu, and press Back
+- see: all 10 titles with stage and score are in view before any scrolling. "Tech Scan" in the header and the page heading start at the same left edge, and the account reads "reviewer" once. Every link is teal (`#00607A`) and underlined, except those in the menus. Title 7 leads to "City opens robot guide service at metro stations", at the top of the screen, with "State media. Performance claims need a second source" above "What is new" and "None found on its page" beside "Main limit". The help explains movement, and entry 7 is still there. "Copied" shows each time, and each paste holds the title, publisher, date, `https://` address, what is new and main limit, plus the warning for entry 7. The mouse copy includes `https://northfield-university.example/news/1` and not the word `Copied`. Both pages open at their top, and Back returns to the same place on the list each time
 - evidence: screenshots of the opening screen, entry 7 with its help open, and the phone; the pasted text
 
 ### J2: Say where post-quantum encryption stands

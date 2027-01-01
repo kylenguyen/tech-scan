@@ -90,7 +90,8 @@ export function matchesWords(query: string, text: string): boolean;
 export function useFilters(): { get(name: string): string; set(name: string, value: string): void };
 ```
 
-An entry on the weekly list has the address `/?week=<YYYY-MM-DD>#entry-<publication id>`.
+An entry on the weekly list has the address `/?week=<YYYY-MM-DD>#entry-<publication id>`, and its element has the id `at-entry-<publication id>`.
+The two differ on purpose: with equal names, the browser jumps to the entry on Back instead of restoring the position.
 
 ## Entry text
 
