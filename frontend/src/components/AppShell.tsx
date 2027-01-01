@@ -1,19 +1,15 @@
 import type { JSX } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { SgdsMainnav, SgdsMainnavItem } from "@govtechsg/sgds-web-component/react";
-import { api } from "../api/client";
 import { useAuth } from "../auth";
 import { Button } from "./ui";
 
 export function AppShell(): JSX.Element {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
-  const { data: queue } = useQuery({ queryKey: ["queue"], queryFn: api.queue });
-  const reviewLabel = queue ? `Review (${queue.total - queue.done})` : "Review";
-  const isOverview = pathname === "/";
-  const isReview = pathname === "/review";
-  const isLibrary = pathname === "/library" || pathname.startsWith("/initiatives/");
+  const isWeekly = pathname === "/";
+  const isTechnologies = pathname.startsWith("/technologies");
+  const isSources = pathname === "/sources";
 
   return (
     <>
@@ -22,14 +18,14 @@ export function AppShell(): JSX.Element {
       </a>
       <SgdsMainnav brandHref="/" expand="lg">
         <span slot="brand">Tech Scan</span>
-        <SgdsMainnavItem active={isOverview}>
-          <Link to="/">Overview</Link>
+        <SgdsMainnavItem active={isWeekly}>
+          <Link to="/">Weekly list</Link>
         </SgdsMainnavItem>
-        <SgdsMainnavItem active={isReview}>
-          <Link to="/review">{reviewLabel}</Link>
+        <SgdsMainnavItem active={isTechnologies}>
+          <Link to="/technologies">Technologies</Link>
         </SgdsMainnavItem>
-        <SgdsMainnavItem active={isLibrary}>
-          <Link to="/library">Library</Link>
+        <SgdsMainnavItem active={isSources}>
+          <Link to="/sources">Sources</Link>
         </SgdsMainnavItem>
         <div slot="end" className="ts-user-menu">
           <span className="ts-user">
@@ -43,9 +39,9 @@ export function AppShell(): JSX.Element {
         <Outlet />
       </main>
       <nav className="ts-bottom-nav" aria-label="Quick navigation">
-        <Link to="/" aria-current={isOverview ? "page" : undefined}>Overview</Link>
-        <Link to="/review" aria-current={isReview ? "page" : undefined}>{reviewLabel}</Link>
-        <Link to="/library" aria-current={isLibrary ? "page" : undefined}>Library</Link>
+        <Link to="/" aria-current={isWeekly ? "page" : undefined}>Weekly list</Link>
+        <Link to="/technologies" aria-current={isTechnologies ? "page" : undefined}>Technologies</Link>
+        <Link to="/sources" aria-current={isSources ? "page" : undefined}>Sources</Link>
       </nav>
     </>
   );

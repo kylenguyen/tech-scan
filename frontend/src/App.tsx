@@ -3,11 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, RequireAuth } from "./auth";
 import { AppShell } from "./components/AppShell";
-import InitiativePage from "./pages/InitiativePage";
-import LibraryPage from "./pages/LibraryPage";
 import LoginPage from "./pages/LoginPage";
-import OverviewPage from "./pages/OverviewPage";
-import ReviewPage from "./pages/ReviewPage";
+import SourcesPage from "./pages/SourcesPage";
+import TechnologiesPage from "./pages/TechnologiesPage";
+import TechnologyPage from "./pages/TechnologyPage";
+import WeeklyListPage from "./pages/WeeklyListPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000 } },
@@ -24,10 +24,10 @@ export function AppRoutes(): JSX.Element {
           </RequireAuth>
         }
       >
-        <Route path="/" element={<OverviewPage />} />
-        <Route path="/review" element={<ReviewPage />} />
-        <Route path="/library" element={<LibraryPage />} />
-        <Route path="/initiatives/:id" element={<InitiativePage />} />
+        <Route path="/" element={<WeeklyListPage />} />
+        <Route path="/technologies" element={<TechnologiesPage />} />
+        <Route path="/technologies/:id" element={<TechnologyPage />} />
+        <Route path="/sources" element={<SourcesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

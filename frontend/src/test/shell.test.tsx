@@ -3,7 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../App";
 import { countryName, formatDate, formatPercent } from "../components/common";
+import { source, technologyDetail, weeklyList } from "./scan-fixtures";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
+
+function renderSignedIn(route: string, routes: Parameters<typeof mockApi>[0]) {
+  mockApi({
+    "GET /api/auth/me": json(fixtures.me),
+    ...routes,
+  });
+  return renderWithProviders(<AppRoutes />, { route });
+}
 
 describe("app shell and routing", () => {
   it("redirects to login when signed out", async () => {
@@ -11,7 +20,7 @@ describe("app shell and routing", () => {
       "GET /api/auth/me": json({ detail: "Not signed in" }, 401),
     });
 
-    renderWithProviders(<AppRoutes />, { route: "/library" });
+    renderWithProviders(<AppRoutes />, { route: "/technologies" });
 
     expect(
       await screen.findByRole("heading", { name: "Sign in to Tech Scan" }),
@@ -23,10 +32,10 @@ describe("app shell and routing", () => {
     mockApi({
       "GET /api/auth/me": json({ detail: "Not signed in" }, 401),
       "POST /api/auth/login": json(fixtures.me),
-      "GET /api/review/queue": json(fixtures.queue()),
+      "GET /api/technologies": json({ technologies: [] }),
     });
 
-    renderWithProviders(<AppRoutes />, { route: "/login?next=%2Flibrary" });
+    renderWithProviders(<AppRoutes />, { route: "/login?next=%2Ftechnologies" });
 
     const heading = await screen.findByRole("heading", { name: "Sign in to Tech Scan" });
     expect(heading).toBeInTheDocument();
@@ -34,7 +43,7 @@ describe("app shell and routing", () => {
     await user.type(screen.getByLabelText("Password"), "correct horse battery");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "Library" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Technologies" })).toBeInTheDocument();
   });
 
   it("shows an error for a wrong password", async () => {
@@ -55,49 +64,89 @@ describe("app shell and routing", () => {
   });
 
   it("shows navigation and the user", async () => {
-    mockApi({
-      "GET /api/auth/me": json(fixtures.me),
-      "GET /api/review/queue": json(fixtures.queue({ total: 3, done: 1 })),
+    renderSignedIn("/", {
+      "GET /api/list": json(weeklyList()),
     });
 
-    renderWithProviders(<AppRoutes />, { route: "/" });
-
-    expect(await screen.findAllByRole("link", { name: "Review (2)" })).toHaveLength(2);
-    expect(screen.getAllByRole("link", { name: "Overview" })).toHaveLength(2);
-    expect(screen.getAllByRole("link", { name: "Library" })).toHaveLength(2);
+    expect(await screen.findAllByRole("link", { name: "Weekly list" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Technologies" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Sources" })).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: "Review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Library" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Overview" })).not.toBeInTheDocument();
     expect(screen.getByText("kyle")).toBeInTheDocument();
     expect(screen.getByText("reviewer")).toBeInTheDocument();
   });
 
   it("bottom navigation marks the current page", async () => {
-    mockApi({
-      "GET /api/auth/me": json(fixtures.me),
-      "GET /api/review/queue": json(fixtures.queue({ total: 3, done: 1 })),
-      "GET /api/meta": json(fixtures.meta),
-      "GET /api/initiatives": json({ items: [], total: 0, page: 1, page_size: 25 }),
+    renderSignedIn("/technologies/3", {
+      "GET /api/technologies/3": json(technologyDetail()),
     });
 
-    renderWithProviders(<AppRoutes />, { route: "/library" });
-
-    await screen.findAllByRole("link", { name: "Review (2)" });
+    await screen.findAllByRole("link", { name: "Sources" });
     const nav = within(screen.getByRole("navigation", { name: "Quick navigation" }));
-    expect(nav.getByRole("link", { name: "Library" })).toHaveAttribute("aria-current", "page");
-    const review = nav.getByRole("link", { name: "Review (2)" });
-    expect(review).toHaveAttribute("href", "/review");
-    expect(review).not.toHaveAttribute("aria-current");
+    const technologies = nav.getByRole("link", { name: "Technologies" });
+    expect(technologies).toHaveAttribute("aria-current", "page");
+    expect(technologies).toHaveAttribute("href", "/technologies");
+    expect(nav.getByRole("link", { name: "Weekly list" })).not.toHaveAttribute("aria-current");
+    const sources = nav.getByRole("link", { name: "Sources" });
+    expect(sources).toHaveAttribute("href", "/sources");
+    expect(sources).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens each page at its address", async () => {
+    const weekly = renderSignedIn("/", {
+      "GET /api/list": json(weeklyList()),
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Weekly list" }),
+    ).toBeInTheDocument();
+    weekly.unmount();
+
+    const technologies = renderSignedIn("/technologies", {
+      "GET /api/technologies": json({ technologies: [] }),
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Technologies" }),
+    ).toBeInTheDocument();
+    technologies.unmount();
+
+    const technology = renderSignedIn("/technologies/3", {
+      "GET /api/technologies/3": json(technologyDetail()),
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Quantum networking" }),
+    ).toBeInTheDocument();
+    technology.unmount();
+
+    const sources = renderSignedIn("/sources", {
+      "GET /api/sources": json({ sources: [source()] }),
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Sources" }),
+    ).toBeInTheDocument();
+    sources.unmount();
+
+    const old = renderSignedIn("/library", {
+      "GET /api/list": json(weeklyList()),
+    });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Weekly list" }),
+    ).toBeInTheDocument();
+    old.unmount();
   });
 
   it("signs out", async () => {
     const user = userEvent.setup();
     const { calls } = mockApi({
       "GET /api/auth/me": json(fixtures.me),
-      "GET /api/review/queue": json(fixtures.queue()),
+      "GET /api/list": json(weeklyList()),
       "POST /api/auth/logout": { status: 204 },
     });
 
     renderWithProviders(<AppRoutes />, { route: "/" });
 
-    await screen.findAllByRole("link", { name: "Review (3)" });
+    await screen.findAllByRole("link", { name: "Sources" });
     await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() =>
