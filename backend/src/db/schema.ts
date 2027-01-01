@@ -1,4 +1,4 @@
-import { blob, index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 const now = () => new Date();
 const ts = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -218,6 +218,125 @@ export const runs = sqliteTable("runs", {
     .$defaultFn(() => ({})),
   error: text(),
 });
+
+/** Publishers the scan reads, from seed/publishers.yaml. The dashboard calls them sources. */
+export const publishers = sqliteTable("publishers", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  name: text().notNull().unique(),
+  homepage: text().notNull(),
+  type: text().notNull(), // a PUBLISHER_TYPES code
+  country: text().notNull(),
+  language: text().notNull(),
+  note: text(),
+  enabled: integer({ mode: "boolean" }).notNull().default(true),
+  created_at: ts("created_at").notNull().$defaultFn(now),
+});
+
+/** The addresses read for each publisher. */
+export const feeds = sqliteTable(
+  "feeds",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    publisher_id: integer()
+      .notNull()
+      .references(() => publishers.id),
+    url: text().notNull().unique(),
+    kind: text().notNull(), // feed | page | pubmed
+    name: text(), // the journal, when one publisher entry covers several
+    links: text(), // page only: the pattern article addresses match
+    country: text(), // pubmed only: the author country searched
+    enabled: integer({ mode: "boolean" }).notNull().default(true),
+    etag: text(),
+    last_modified: text(),
+    last_polled_at: ts("last_polled_at"),
+    last_new_at: ts("last_new_at"),
+    last_error: text(),
+    created_at: ts("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [index("ix_feeds_publisher").on(t.publisher_id)],
+);
+
+export const technologies = sqliteTable("technologies", {
+  id: integer().primaryKey({ autoIncrement: true }),
+  name: text().notNull().unique(),
+  name_key: text().notNull().unique(), // technologyKey(name)
+  field: text().notNull(), // a FIELDS code
+  description: text(),
+  stage: text().notNull(), // a STAGES code
+  msf_link: text(), // an MSF_LINKS code; null until labelled. Never read by the ranking.
+  origin: text().notNull(), // register | scan
+  enabled: integer({ mode: "boolean" }).notNull().default(true),
+  first_seen_at: ts("first_seen_at").notNull().$defaultFn(now),
+});
+
+export const publications = sqliteTable(
+  "publications",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    url: text().notNull().unique(),
+    feed_id: integer().references(() => feeds.id), // null for an original found through a news story
+    publisher_id: integer().references(() => publishers.id), // null when the publisher is not in the register
+    via_id: integer().references((): AnySQLiteColumn => publications.id), // the news story that led to this original
+    publisher_name: text().notNull(),
+    publisher_type: text().notNull(),
+    country: text(),
+    language: text(),
+    title: text().notNull(),
+    title_key: text().notNull(), // titleKey(title)
+    title_english: text(),
+    summary: text().notNull().default(""),
+    page_text: text(),
+    needs_page: integer({ mode: "boolean" }).notNull().default(false),
+    published_at: ts("published_at"),
+    date_kind: text().notNull(), // published | found | unknown
+    discovered_at: ts("discovered_at").notNull().$defaultFn(now),
+    status: text().notNull().default("new"), // new | sorted | not_emerging | too_old | sort_failed
+    sort_attempts: integer().notNull().default(0),
+    field: text(),
+    technology_id: integer().references(() => technologies.id),
+    new_technology: text(), // a name proposed by the model, until the publication passes the check
+    stage: text(),
+    advance: integer(),
+    movement: integer(),
+    reach: integer(),
+    score: integer(),
+    finding: text(), // the sort's one sentence on what is new
+    check_passed: integer({ mode: "boolean" }), // null until checked
+    check_reason: text(),
+    checked_at: ts("checked_at"),
+    read_from: text(), // full | summary
+    whats_new: text(),
+    application: text(),
+    main_limit: text(),
+  },
+  (t) => [
+    index("ix_publications_status").on(t.status),
+    index("ix_publications_title_key").on(t.title_key),
+    index("ix_publications_technology").on(t.technology_id),
+  ],
+);
+
+export const listEntries = sqliteTable(
+  "list_entries",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    week_start: text().notNull(), // YYYY-MM-DD, the local Monday
+    position: integer().notNull(), // from 1
+    publication_id: integer()
+      .notNull()
+      .unique()
+      .references(() => publications.id),
+    created_at: ts("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex("uq_list_entries_week_position").on(t.week_start, t.position)],
+);
+
+export type Publisher = typeof publishers.$inferSelect;
+export type Feed = typeof feeds.$inferSelect;
+export type Technology = typeof technologies.$inferSelect;
+export type Publication = typeof publications.$inferSelect;
+export type NewPublication = typeof publications.$inferInsert;
+export type ListEntry = typeof listEntries.$inferSelect;
 
 export type User = typeof users.$inferSelect;
 export type UserSession = typeof sessions.$inferSelect;

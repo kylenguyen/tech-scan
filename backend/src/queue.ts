@@ -2,16 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-o
 import type { Db } from "./db/index.ts";
 import { initiatives, queueItems } from "./db/schema.ts";
 
-/** The Monday 00:00 week start containing `now`, as YYYY-MM-DD in time zone `tz`. */
-export function weekStartFor(now: Date, tz: string): string {
-  const local = Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(tz).toPlainDate();
-  return local.subtract({ days: local.dayOfWeek - 1 }).toString();
-}
-
-/** The instant of Monday 00:00 for `weekStart` in time zone `tz`. */
-export function weekStartUtc(weekStart: string, tz: string): Date {
-  return new Date(Temporal.PlainDate.from(weekStart).toZonedDateTime({ timeZone: tz }).epochMilliseconds);
-}
+export { weekStartFor, weekStartUtc } from "./week.ts";
 
 /** Tops up the review list for `weekStart` to `size` technologies, highest priority first. Those suggested as not
  *  relevant or already in Singapore stay in the library only. With `replacePending`, items not reviewed yet are

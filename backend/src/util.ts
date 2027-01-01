@@ -31,3 +31,16 @@ export async function mapLimit<T, R>(
 export function ymd(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+
+/** Lower-case words and digits joined by single spaces. Two titles with the same key are the same title. */
+export function textKey(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/** textKey with a final "s" taken off every word longer than 3 letters, so "Quantum networks" equals "quantum network". */
+export function technologyKey(name: string): string {
+  return textKey(name)
+    .split(" ")
+    .map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word))
+    .join(" ");
+}

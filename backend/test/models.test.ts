@@ -16,15 +16,20 @@ describe("models", () => {
     expect(names).toEqual([
       "documents",
       "extractions",
+      "feeds",
       "initiative_events",
       "initiatives",
       "labels",
+      "list_entries",
       "llm_calls",
+      "publications",
+      "publishers",
       "queries",
       "queue_items",
       "runs",
       "sessions",
       "sources",
+      "technologies",
       "users",
     ]);
   });
