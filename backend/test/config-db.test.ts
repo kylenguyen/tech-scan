@@ -11,10 +11,9 @@ describe("config and database", () => {
     const settings = loadSettings({});
     expect(settings.deepseekModel).toBe("deepseek-flash");
     expect(settings.deepseekApiKey).toBe("");
-    expect(settings.queueSize).toBe(25);
+    expect(settings.maxFetchPerRun).toBe(1000);
     expect(settings.timezone).toBe("Asia/Singapore");
     expect(settings.cookieSecure).toBe(false);
-    expect(settings.embedDtype).toBe("q8");
     expect(dbPath(settings)).toMatch(/\/\.local\/share\/techscan\/techscan\.db$/);
   });
 
@@ -23,16 +22,16 @@ describe("config and database", () => {
     const settings = loadSettings({
       TECHSCAN_DATA_DIR: dir,
       DEEPSEEK_API_KEY: "abc",
-      TECHSCAN_QUEUE_SIZE: "10",
+      TECHSCAN_MAX_FETCH_PER_RUN: "10",
       TECHSCAN_COOKIE_SECURE: "true",
     });
     expect(settings.dataDir).toBe(dir);
     expect(settings.deepseekApiKey).toBe("abc");
-    expect(settings.queueSize).toBe(10);
+    expect(settings.maxFetchPerRun).toBe(10);
     expect(settings.cookieSecure).toBe(true);
     expect(dbPath(settings)).toBe(join(dir, "techscan.db"));
     expect(snapshotDir(settings)).toBe(join(dir, "snapshots"));
-    expect(() => loadSettings({ TECHSCAN_QUEUE_SIZE: "x" })).toThrow();
+    expect(() => loadSettings({ TECHSCAN_MAX_FETCH_PER_RUN: "x" })).toThrow();
   });
 
   it("opens a file database with pragmas", () => {

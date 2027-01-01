@@ -8,21 +8,14 @@ const SettingsSchema = z.object({
   deepseekApiKey: z.string().default(""),
   deepseekBaseUrl: z.string().default("https://api.deepseek.com"),
   deepseekModel: z.string().default("deepseek-flash"),
-  /** Optional free key from openalex.org; without one, searches are refused at busy times. */
-  openalexApiKey: z.string().default(""),
   llmConcurrency: z.coerce.number().int().min(1).default(8),
-  embedModel: z.string().default("Xenova/paraphrase-multilingual-mpnet-base-v2"),
-  embedDtype: z.enum(["q8", "fp32"]).default("q8"),
   userAgent: z.string().default("TechScan/0.1 (personal research crawler)"),
   requestTimeoutS: z.coerce.number().positive().default(30),
   perDomainDelayS: z.coerce.number().min(0).default(2),
-  maxFetchPerRun: z.coerce.number().int().min(0).default(400),
-  maxLlmDocsPerRun: z.coerce.number().int().min(0).default(300),
-  maxItemsPerSource: z.coerce.number().int().min(1).default(20),
+  /** The most pages opened before sorting in one run; the first run needs about 950. */
+  maxFetchPerRun: z.coerce.number().int().min(0).default(1000),
   runIntervalHours: z.coerce.number().positive().default(24),
   timezone: z.string().default("Asia/Singapore"),
-  /** The most technologies put up for review in one week. */
-  queueSize: z.coerce.number().int().min(1).default(25),
   staticDir: z.string().nullable().default(null),
   sessionDays: z.coerce.number().int().min(1).default(30),
   cookieSecure: z.stringbool().default(false),
@@ -51,8 +44,4 @@ export function dbPath(settings: Settings): string {
 
 export function snapshotDir(settings: Settings): string {
   return join(settings.dataDir, "snapshots");
-}
-
-export function modelCacheDir(settings: Settings): string {
-  return join(settings.dataDir, "models");
 }

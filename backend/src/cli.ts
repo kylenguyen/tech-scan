@@ -3,18 +3,17 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { Command, CommanderError, Option } from "commander";
-import { asc, eq } from "drizzle-orm";
-import Parser from "rss-parser";
+import { and, asc, eq } from "drizzle-orm";
 import { createApp } from "./api/app.ts";
 import { createUser } from "./auth.ts";
+import { readFeed } from "./collect.ts";
 import { dbPath, loadSettings } from "./config.ts";
 import { closeDb, initDb, openDb, utcnow } from "./db/index.ts";
-import { sources } from "./db/schema.ts";
+import { feeds, publishers } from "./db/schema.ts";
 import { Fetcher } from "./fetch/http.ts";
 import { runPipeline } from "./pipeline.ts";
-import { buildQueue, weekStartFor } from "./queue.ts";
 import { PipelineScheduler } from "./scheduler.ts";
-import { loadSeed } from "./seed/loader.ts";
+import { loadRegister } from "./seed/register.ts";
 import { InputError } from "./util.ts";
 
 export type CliIo = { out(line: string): void; err(line: string): void };
@@ -66,14 +65,16 @@ export async function main(
 
   program
     .command("seed")
-    .description("load the seed sources and queries, and switch off those no longer listed")
+    .description("load the publishers and technologies, and switch off those no longer listed")
     .action(async () => {
       const settings = loadSettings(env);
       const db = openDb(dbPath(settings));
       try {
         initDb(db);
-        const counts = loadSeed(db);
-        io.out(`Seeded ${counts.sources} sources and ${counts.queries} queries, switched off ${counts.disabled}`);
+        const counts = loadRegister(db);
+        io.out(
+          `Seeded ${counts.publishers} publishers, ${counts.feeds} feeds and ${counts.technologies} technologies, switched off ${counts.disabled}`,
+        );
       } finally {
         closeDb(db);
       }
@@ -105,7 +106,7 @@ export async function main(
 
   program
     .command("sources-check")
-    .description("fetch every enabled source once and count feed entries")
+    .description("read every source once, without saving")
     .action(async () => {
       const settings = loadSettings(env);
       const db = openDb(dbPath(settings));
@@ -116,21 +117,22 @@ export async function main(
           timeoutS: settings.requestTimeoutS,
           perDomainDelayS: settings.perDomainDelayS,
         });
-        const parser = new Parser();
+        const now = utcnow();
         const rows = db
-          .select()
-          .from(sources)
-          .where(eq(sources.enabled, true))
-          .orderBy(asc(sources.id))
+          .select({ feed: feeds, publisherName: publishers.name })
+          .from(feeds)
+          .innerJoin(publishers, eq(feeds.publisher_id, publishers.id))
+          .where(and(eq(feeds.enabled, true), eq(publishers.enabled, true)))
+          .orderBy(asc(publishers.name), asc(feeds.id))
           .all();
-        for (const source of rows) {
+        for (const { feed, publisherName } of rows) {
           try {
-            const result = await fetcher.get(source.url);
-            const feed = await parser.parseString(new TextDecoder().decode(result.content));
-            io.out(`OK   ${feed.items.length} entries  ${source.name}`);
+            const result = await readFeed(fetcher, feed, now);
+            const count = result === null ? 0 : result.items.length;
+            io.out(`OK   ${count} items  ${publisherName}  ${feed.url}`);
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            io.out(`FAIL ${message}  ${source.name}`);
+            io.out(`FAIL ${message}  ${publisherName}  ${feed.url}`);
           }
         }
       } finally {
@@ -168,22 +170,6 @@ export async function main(
           io.out(`error: ${firstLine}`);
           exitCode = 1;
         }
-      } finally {
-        closeDb(db);
-      }
-    });
-
-  program
-    .command("queue-rebuild")
-    .description("rebuild this week's pending queue items")
-    .action(async () => {
-      const settings = loadSettings(env);
-      const db = openDb(dbPath(settings));
-      try {
-        initDb(db);
-        const ws = weekStartFor(utcnow(), settings.timezone);
-        const n = buildQueue(db, ws, settings.queueSize, true);
-        io.out(`Queued ${n} items for week of ${ws}`);
       } finally {
         closeDb(db);
       }
