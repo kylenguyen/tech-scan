@@ -10,11 +10,8 @@ import {
   ErrorState,
   formatDate,
   formatPercent,
-  KindTag,
   LoadingState,
   nameFor,
-  PillarBadges,
-  progressName,
   quoteFieldName,
   UseIdea,
   useMeta,
@@ -36,7 +33,7 @@ function hasText(value: string | null | undefined): value is string {
 function timelineLabel(event: TimelineEvent, meta: Meta): string {
   if (event.kind === "first_seen") return "First seen";
   if (event.kind === "evidence_added") return "New evidence";
-  return `Stage: ${nameFor(meta.stages, event.from_stage)} → ${nameFor(meta.stages, event.to_stage)}`;
+  return `Readiness: ${nameFor(meta.readiness, event.from_readiness)} → ${nameFor(meta.readiness, event.to_readiness)}`;
 }
 
 export default function InitiativePage(): JSX.Element {
@@ -56,7 +53,7 @@ export default function InitiativePage(): JSX.Element {
     if (initiative.error instanceof ApiError && initiative.error.status === 404) {
       return (
         <div className="initiative-page">
-          <p>Initiative not found.</p>
+          <p>Technology not found.</p>
           <Link to="/library">Back to Library</Link>
         </div>
       );
@@ -117,18 +114,10 @@ export default function InitiativePage(): JSX.Element {
   const headerParts = [
     country,
     hasText(data.implementing_org) ? data.implementing_org : null,
-    data.stage === null && data.readiness === null ? null : progressName(metaData, data),
+    data.readiness === null ? null : nameFor(metaData.readiness, data.readiness),
   ].filter((part): part is string => part !== null);
 
-  const chips = [
-    ...data.tech_areas.map((code) => nameFor(metaData.tech_areas, code)),
-    ...data.areas.map((code) => nameFor(metaData.areas, code)),
-    ...data.professional_tasks.map((code) => nameFor(metaData.professional_tasks, code)),
-    ...data.ecosystem_mechanisms.map((code) =>
-      nameFor(metaData.ecosystem_mechanisms, code),
-    ),
-    ...data.tech_types.map((code) => nameFor(metaData.tech_types, code)),
-  ];
+  const chips = data.tech_areas.map((code) => nameFor(metaData.tech_areas, code));
 
   const hasSummary =
     hasText(data.summary) || hasText(data.problem_addressed) || hasText(data.target_population);
@@ -167,12 +156,6 @@ export default function InitiativePage(): JSX.Element {
         subtitle={headerParts.join(" · ")}
       />
 
-      {data.pillars.length > 0 ? (
-        <div className="initiative-badges">
-          <KindTag kind={data.kind} />
-          <PillarBadges codes={data.pillars} />
-        </div>
-      ) : null}
       {chips.length > 0 ? (
         <div className="initiative-chips">
           {chips.map((name, index) => (
@@ -310,7 +293,7 @@ export default function InitiativePage(): JSX.Element {
           ) : null}
         </div>
 
-        <aside className="initiative-side" aria-label="Initiative facts">
+        <aside className="initiative-side" aria-label="Technology facts">
           <section className="ts-card initiative-label-card" aria-labelledby="initiative-label-title">
             <h2 id="initiative-label-title">Label</h2>
             {data.label !== null ? (
@@ -396,7 +379,7 @@ export default function InitiativePage(): JSX.Element {
 
           <section className="ts-card">
             <h2>Scores</h2>
-            <ScoreBars scores={data.scores} priority={data.priority} reasons={data.score_reasons} kind={data.kind} />
+            <ScoreBars scores={data.scores} priority={data.priority} reasons={data.score_reasons} />
           </section>
 
           {detailRows.length > 0 ? (

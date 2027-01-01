@@ -4,7 +4,7 @@
 }
 
 .overview-kpis {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .overview-grid {
@@ -48,28 +48,6 @@
 
 .overview-update-date {
   color: var(--sgds-color-subtle);
-}
-
-.overview-trend-chart {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.overview-legend {
-  display: flex;
-  gap: var(--sgds-gap-md);
-  list-style: none;
-  padding: 0;
-  font-size: 0.875rem;
-}
-
-.overview-legend-swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--sgds-border-radius-sm);
-  margin-right: var(--sgds-gap-xs);
 }
 
 @media (max-width: 1023px) {

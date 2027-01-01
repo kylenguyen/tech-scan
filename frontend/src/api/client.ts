@@ -2,7 +2,6 @@ import type {
   InitiativeDetail,
   InitiativePage,
   InitiativeSummary,
-  Kind,
   Me,
   Meta,
   Overview,
@@ -17,11 +16,8 @@ export class ApiError extends Error {
 
 export type LibraryParams = {
   q?: string;
-  pillar?: string;
   country?: string;
-  stage?: string;
-  tech?: string;
-  kind?: Kind;
+  readiness?: string;
   tech_area?: string;
   problem?: string;
   label?: string;
@@ -63,11 +59,8 @@ async function request<T>(
 function queryString(params: LibraryParams): string {
   const keys: (keyof LibraryParams)[] = [
     "q",
-    "pillar",
     "country",
-    "stage",
-    "tech",
-    "kind",
+    "readiness",
     "tech_area",
     "problem",
     "label",
@@ -89,7 +82,7 @@ export const api: {
   logout(): Promise<void>;
   me(): Promise<Me>;
   meta(): Promise<Meta>;
-  overview(pillar?: string): Promise<Overview>;
+  overview(): Promise<Overview>;
   initiatives(params: LibraryParams): Promise<InitiativePage>;
   initiative(id: number): Promise<InitiativeDetail>;
   queue(): Promise<ReviewQueue>;
@@ -111,10 +104,8 @@ export const api: {
   meta() {
     return request<Meta>("/meta");
   },
-  overview(pillar) {
-    const query =
-      pillar !== undefined && pillar !== "" ? `?pillar=${encodeURIComponent(pillar)}` : "";
-    return request<Overview>("/overview" + query);
+  overview() {
+    return request<Overview>("/overview");
   },
   initiatives(params) {
     return request<InitiativePage>("/initiatives" + queryString(params));

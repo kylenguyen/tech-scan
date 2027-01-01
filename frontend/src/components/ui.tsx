@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, JSX, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { SgdsBadge } from "@govtechsg/sgds-web-component/react";
-import type { Kind, Scores } from "../api/types";
+import type { Scores } from "../api/types";
 import { capitalise } from "./common";
 
 export type ButtonVariant = "primary" | "outline" | "ghost";
@@ -202,25 +202,22 @@ export function ScoreBar(props: {
   );
 }
 
-/** Priority line and the five score bars, in this order: Relevance, Novelty, Evidence, Maturity, Transferability.
- *  A technology's relevance is its fit with a problem and its maturity is its readiness. */
+/** Priority line and the five score bars. The API calls problem fit "relevance" and readiness "maturity". */
 export function ScoreBars(props: {
   scores: Partial<Scores>;
   priority: number | null;
   reasons?: Partial<Record<keyof Scores, string>>;
-  kind?: Kind;
 }): JSX.Element {
   const { scores, priority, reasons } = props;
-  const technology = props.kind === "technology";
   return (
     <div className="ts-scores">
       <p className="ts-scores-priority">
         Priority <strong>{priority === null ? "—" : priority.toFixed(1)}</strong>
       </p>
-      <ScoreBar label={technology ? "Problem fit" : "Relevance"} value={scores.relevance} reason={reasons?.relevance} />
+      <ScoreBar label="Problem fit" value={scores.relevance} reason={reasons?.relevance} />
       <ScoreBar label="Novelty" value={scores.novelty} reason={reasons?.novelty} />
       <ScoreBar label="Evidence" value={scores.evidence} reason={reasons?.evidence} />
-      <ScoreBar label={technology ? "Readiness" : "Maturity"} value={scores.maturity} reason={reasons?.maturity} />
+      <ScoreBar label="Readiness" value={scores.maturity} reason={reasons?.maturity} />
       <ScoreBar
         label="Transferability"
         value={scores.transferability}

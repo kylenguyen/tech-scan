@@ -61,7 +61,6 @@ describe("Review page", () => {
     expect(idea.getByText("AI suggestion, not a fact from the source.")).toBeInTheDocument();
     expect(screen.getByText("Problem fit")).toBeInTheDocument();
     expect(screen.getByText(/· Tested with users$/)).toBeInTheDocument();
-    expect(screen.getAllByText("New technology")).toHaveLength(2);
   });
 
   it("shows progress and the first pending item", async () => {
@@ -543,7 +542,7 @@ describe("Review page", () => {
             {
               ...evidence,
               quotes: {
-                stage: "The pilot started in March",
+                readiness: "The pilot started in March",
                 outcomes_claimed: "Cut admin time by a third",
               },
             },
@@ -559,7 +558,7 @@ describe("Review page", () => {
     ).toBeInTheDocument();
     await screen.findByText("The pilot started in March");
     expect(screen.getAllByRole("link", { name: "AI case-note assistant pilot" })).toHaveLength(1);
-    expect(screen.getByText("Stage").closest("figcaption")).not.toBeNull();
+    expect(screen.getByText("Readiness", { selector: "figcaption" })).toBeInTheDocument();
     expect(screen.getByText("Outcomes claimed").closest("figcaption")).not.toBeNull();
   });
 

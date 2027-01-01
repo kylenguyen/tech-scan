@@ -37,6 +37,7 @@ describe("library page", () => {
             priority: null,
             label: "file",
             suggested_label: "file",
+            problems: ["admin_time"],
           }),
         ]),
       ),
@@ -60,7 +61,7 @@ describe("library page", () => {
     expect(within(secondRow as HTMLElement).getByText("—")).toBeInTheDocument();
   });
 
-  it("switches to new technologies and shows their filters", async () => {
+  it("shows readiness and problems, and filters by them", async () => {
     const user = userEvent.setup();
     const { calls } = mockApi({
       "GET /api/auth/me": json(fixtures.me),
@@ -70,32 +71,24 @@ describe("library page", () => {
       ),
     });
 
-    renderWithProviders(<LibraryPage />, { route: "/library?stage=pilot", path: "/library" });
+    renderWithProviders(<LibraryPage />, { route: "/library", path: "/library" });
 
     const link = await screen.findByRole("link", { name: "HomeSense" });
     const row = within(link.closest("tr") as HTMLElement);
-    expect(row.getByText("New technology")).toBeInTheDocument();
+    expect(row.getByText("Isolated seniors")).toBeInTheDocument();
     expect(row.getByText("Tested with users")).toBeInTheDocument();
-    expect(screen.getByText("2 items")).toBeInTheDocument();
+    expect(screen.getByText("2 technologies")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "New technology" }));
-    expect(screen.getByRole("button", { name: "New technology" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByLabelText("Stage")).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Problem"), "isolated_seniors");
     await user.selectOptions(screen.getByLabelText("Technology area"), "home_sensing_robots");
+    await user.selectOptions(screen.getByLabelText("Readiness"), "tested");
 
     await waitFor(() => {
       const url = calls.at(-1)?.url ?? "";
-      expect(url).toContain("kind=technology");
       expect(url).toContain("problem=isolated_seniors");
       expect(url).toContain("tech_area=home_sensing_robots");
-      expect(url).not.toContain("stage=");
+      expect(url).toContain("readiness=tested");
     });
-
-    await user.click(screen.getByRole("button", { name: "Initiative" }));
-    await waitFor(() => expect(calls.at(-1)?.url).toContain("kind=initiative"));
-    expect(calls.at(-1)?.url).not.toContain("problem=");
-    expect(screen.queryByLabelText("Problem")).not.toBeInTheDocument();
   });
 
   it("reads filters from the URL", async () => {
@@ -106,19 +99,19 @@ describe("library page", () => {
     });
 
     renderWithProviders(<LibraryPage />, {
-      route: "/library?pillar=B&sort=recent",
+      route: "/library?problem=admin_time&sort=recent",
       path: "/library",
     });
 
-    const pillar = await screen.findByLabelText("Pillar");
-    expect(pillar).toHaveValue("B");
+    const problem = await screen.findByLabelText("Problem");
+    expect(problem).toHaveValue("admin_time");
     expect(screen.getByLabelText("Sort by")).toHaveValue("recent");
 
     await waitFor(() => {
       expect(calls.some((call) => call.url.startsWith("/api/initiatives"))).toBe(true);
     });
     const initiativeCall = calls.find((call) => call.url.startsWith("/api/initiatives"));
-    expect(initiativeCall?.url).toContain("pillar=B");
+    expect(initiativeCall?.url).toContain("problem=admin_time");
     expect(initiativeCall?.url).toContain("sort=recent");
     expect(initiativeCall?.url).toContain("page=1");
     expect(initiativeCall?.url).toContain("page_size=25");
@@ -155,7 +148,7 @@ describe("library page", () => {
 
     renderWithProviders(<LibraryPage />, { route: "/library?page=3", path: "/library" });
 
-    const stage = await screen.findByLabelText("Stage");
+    const readiness = await screen.findByLabelText("Readiness");
     await waitFor(() => {
       expect(
         calls.some(
@@ -164,13 +157,13 @@ describe("library page", () => {
       ).toBe(true);
     });
 
-    await user.selectOptions(stage, "pilot");
+    await user.selectOptions(readiness, "tested");
 
     await waitFor(() => {
       expect(
         calls.some(
           (call) =>
-            call.url.includes("stage=pilot") && requestPage(call.url) === 1,
+            call.url.includes("readiness=tested") && requestPage(call.url) === 1,
         ),
       ).toBe(true);
     });
@@ -218,27 +211,27 @@ describe("library page", () => {
     });
 
     renderWithProviders(<LibraryPage />, {
-      route: "/library?pillar=B&stage=pilot",
+      route: "/library?problem=admin_time&readiness=tested",
       path: "/library",
     });
 
-    const pillarChip = await screen.findByRole("button", {
-      name: "Remove filter Pillar: B · Social service professionals",
+    const problemChip = await screen.findByRole("button", {
+      name: "Remove filter Problem: Staff time lost to administration",
     });
     expect(
-      screen.getByRole("button", { name: "Remove filter Stage: Pilot" }),
+      screen.getByRole("button", { name: "Remove filter Readiness: Tested with users" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear all" })).toBeInTheDocument();
 
-    await user.click(pillarChip);
+    await user.click(problemChip);
 
     await waitFor(() => {
       expect(
         calls.some(
           (call) =>
             call.url.startsWith("/api/initiatives") &&
-            call.url.includes("stage=pilot") &&
-            !call.url.includes("pillar="),
+            call.url.includes("readiness=tested") &&
+            !call.url.includes("problem="),
         ),
       ).toBe(true);
     });
@@ -308,18 +301,18 @@ describe("library page", () => {
     });
 
     renderWithProviders(<LibraryPage />, {
-      route: "/library?pillar=B&page=3",
+      route: "/library?problem=admin_time&page=3",
       path: "/library",
     });
 
-    expect(await screen.findByText("No items match these filters.")).toBeInTheDocument();
+    expect(await screen.findByText("No technologies match these filters.")).toBeInTheDocument();
     await user.click(screen.getByText("Clear filters"));
 
     await waitFor(() => {
       const initiativeCalls = calls.filter((call) => call.url.startsWith("/api/initiatives"));
       const last = initiativeCalls[initiativeCalls.length - 1];
       expect(last.url).toContain("page=1");
-      expect(last.url).not.toContain("pillar=");
+      expect(last.url).not.toContain("problem=");
       expect(last.url).not.toContain("page=3");
     });
   });

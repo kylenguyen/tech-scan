@@ -20,7 +20,7 @@ function AuthProbe() {
 describe("api client and auth", () => {
   it("builds query strings without empty params", async () => {
     const { calls } = mockApi({
-      "GET /api/initiatives?pillar=A&page=2": json({
+      "GET /api/initiatives?problem=scams&page=2": json({
         items: [],
         total: 0,
         page: 2,
@@ -28,9 +28,9 @@ describe("api client and auth", () => {
       }),
     });
 
-    await api.initiatives({ q: "", pillar: "A", page: 2 });
+    await api.initiatives({ q: "", problem: "scams", page: 2 });
 
-    expect(calls[0].url).toBe("/api/initiatives?pillar=A&page=2");
+    expect(calls[0].url).toBe("/api/initiatives?problem=scams&page=2");
   });
 
   it("throws ApiError with the detail", async () => {

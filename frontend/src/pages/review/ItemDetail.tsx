@@ -2,13 +2,10 @@ import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import type { InitiativeDetail, Meta } from "../../api/types";
 import {
-  KindTag,
-  PillarBadges,
   UseIdea,
   countryName,
   formatDate,
   nameFor,
-  progressName,
   quoteFieldName,
 } from "../../components/common";
 import { RiskBadge, ScoreBars } from "../../components/ui";
@@ -21,7 +18,7 @@ export function ItemDetail(props: {
   const metaLine = [
     countryName(detail.country),
     detail.implementing_org,
-    progressName(meta, detail),
+    nameFor(meta?.readiness, detail.readiness),
   ]
     .filter((part) => part !== null)
     .join(" · ");
@@ -30,10 +27,10 @@ export function ItemDetail(props: {
   const timelineText = [
     `First seen ${formatDate(firstSeen?.occurred_at ?? detail.first_seen_at)}`,
     ...detail.timeline
-      .filter((event) => event.kind === "stage_change")
+      .filter((event) => event.kind === "readiness_change")
       .map(
         (event) =>
-          `${nameFor(meta?.stages, event.from_stage)} → ${nameFor(meta?.stages, event.to_stage)} ${formatDate(event.occurred_at)}`,
+          `${nameFor(meta?.readiness, event.from_readiness)} → ${nameFor(meta?.readiness, event.to_readiness)} ${formatDate(event.occurred_at)}`,
       ),
   ].join(" · ");
 
@@ -49,21 +46,14 @@ export function ItemDetail(props: {
       </div>
       <p className="review-meta-line">{metaLine}</p>
       <div className="review-badges">
-        <KindTag kind={detail.kind} />
-        <PillarBadges codes={detail.pillars} />
         {detail.tech_areas.map((code) => (
           <span key={code} className="review-chip">
             {nameFor(meta?.tech_areas, code)}
           </span>
         ))}
-        {detail.tech_types.map((code) => (
-          <span key={code} className="review-chip">
-            {nameFor(meta?.tech_types, code)}
-          </span>
-        ))}
         {detail.risk_level !== null ? <RiskBadge level={detail.risk_level} /> : null}
       </div>
-      <ScoreBars scores={detail.scores} priority={detail.priority} kind={detail.kind} />
+      <ScoreBars scores={detail.scores} priority={detail.priority} />
       {detail.summary !== null ? <p className="review-summary">{detail.summary}</p> : null}
       <UseIdea item={detail} meta={meta} />
       <section className="review-evidence">

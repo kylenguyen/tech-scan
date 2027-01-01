@@ -43,13 +43,13 @@ describe("Initiative page", () => {
       await screen.findByRole("heading", { level: 1, name: "AI case-note assistant" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("United Kingdom · Leeds City Council · Pilot"),
+      screen.getByText("United Kingdom · Leeds City Council · Tested with users"),
     ).toBeInTheDocument();
 
-    const relevanceRow = screen.getByText("Relevance").closest(".ts-score");
-    expect(relevanceRow).not.toBeNull();
-    expect(relevanceRow).toHaveTextContent("5");
-    expect(relevanceRow).toHaveTextContent("Fits a priority workforce area.");
+    const fitRow = screen.getByText("Problem fit").closest(".ts-score");
+    expect(fitRow).not.toBeNull();
+    expect(fitRow).toHaveTextContent("5");
+    expect(fitRow).toHaveTextContent("Fits a priority workforce area.");
   });
 
   it("shows evidence quotes and the snapshot link", async () => {
@@ -60,7 +60,7 @@ describe("Initiative page", () => {
     const quote = await screen.findByText("The pilot started in March");
     const blockquote = quote.closest("blockquote");
     expect(blockquote).not.toBeNull();
-    expect(blockquote).toHaveTextContent("Stage");
+    expect(blockquote).toHaveTextContent("Readiness");
 
     const snapshotLink = screen.getByRole("link", { name: "View snapshot" });
     expect(snapshotLink).toHaveAttribute("href", "/api/documents/11/snapshot");
@@ -98,7 +98,7 @@ describe("Initiative page", () => {
     expect(screen.queryByText(/Suggested:/)).not.toBeInTheDocument();
   });
 
-  it("shows how a new technology could help, and nothing of the kind for a programme", async () => {
+  it("shows how a technology could help, and nothing when there is no idea", async () => {
     mockApi({
       "GET /api/auth/me": json(fixtures.me),
       "GET /api/meta": json(fixtures.meta),
@@ -107,7 +107,7 @@ describe("Initiative page", () => {
     const first = renderWithProviders(<InitiativePage />, { route: "/initiatives/7", path: "/initiatives/:id" });
     expect(await screen.findByRole("region", { name: "How this could help us" })).toBeInTheDocument();
     expect(screen.getByText("Smart homes, sensors and care robots")).toBeInTheDocument();
-    expect(screen.getByText("Readiness")).toBeInTheDocument();
+    expect(screen.getByText("Readiness", { selector: ".ts-score-label" })).toBeInTheDocument();
     first.unmount();
 
     mockApi({
@@ -116,7 +116,7 @@ describe("Initiative page", () => {
       "GET /api/initiatives/7": json(fixtures.detail()),
     });
     renderWithProviders(<InitiativePage />, { route: "/initiatives/7", path: "/initiatives/:id" });
-    expect(await screen.findByText("Relevance")).toBeInTheDocument();
+    expect(await screen.findByText("Problem fit")).toBeInTheDocument();
     expect(screen.queryByText("How this could help us")).not.toBeInTheDocument();
   });
 
@@ -126,15 +126,15 @@ describe("Initiative page", () => {
         timeline: [
           {
             kind: "first_seen",
-            from_stage: null,
-            to_stage: null,
+            from_readiness: null,
+            to_readiness: null,
             occurred_at: "2026-12-21T03:00:00Z",
             document_id: null,
           },
           {
-            kind: "stage_change",
-            from_stage: "pilot",
-            to_stage: "scaled",
+            kind: "readiness_change",
+            from_readiness: "tested",
+            to_readiness: "in_use",
             occurred_at: "2026-12-22T03:00:00Z",
             document_id: null,
           },
@@ -154,7 +154,7 @@ describe("Initiative page", () => {
 
     renderInitiative();
 
-    expect(await screen.findByText("Stage: Pilot → Scaled")).toBeInTheDocument();
+    expect(await screen.findByText("Readiness: Tested with users → In use elsewhere")).toBeInTheDocument();
     expect(screen.getByText("Shortlist by kyle on 21 Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("Poor fit for Singapore")).toBeInTheDocument();
     expect(screen.getByText("Check the PDPA angle.")).toBeInTheDocument();
@@ -173,11 +173,11 @@ describe("Initiative page", () => {
   });
 
   it("shows not found", async () => {
-    mockInitiative(json({ detail: "Initiative not found" }, 404));
+    mockInitiative(json({ detail: "Technology not found" }, 404));
 
     renderInitiative();
 
-    expect(await screen.findByText("Initiative not found.")).toBeInTheDocument();
+    expect(await screen.findByText("Technology not found.")).toBeInTheDocument();
     const backLink = screen.getByRole("link", { name: "Back to Library" });
     expect(backLink).toHaveAttribute("href", "/library");
   });

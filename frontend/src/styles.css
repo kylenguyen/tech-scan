@@ -1,7 +1,4 @@
 :root {
-  --ts-pillar-a: var(--sgds-primary-color-default);
-  --ts-pillar-b: var(--sgds-cyan-600);
-  --ts-pillar-c: var(--sgds-purple-600);
   --ts-control-height: 44px;
   --ts-bottom-nav-height: 0px;
 }
@@ -247,25 +244,6 @@ textarea {
   border-color: currentColor;
 }
 
-.ts-badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--sgds-gap-xs);
-  align-items: center;
-}
-
-.ts-kind-tag {
-  display: inline-block;
-  padding: 0 6px;
-  border: 1px solid var(--sgds-primary-border-color-default);
-  border-radius: var(--sgds-border-radius-sm);
-  color: var(--sgds-primary-color-default);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.6;
-  white-space: nowrap;
-}
-
 .ts-idea {
   margin-block: var(--sgds-gap-md);
   padding: var(--sgds-gap-md);
@@ -296,10 +274,6 @@ textarea {
   margin-bottom: 0;
   color: var(--sgds-color-subtle);
   font-size: 0.875rem;
-}
-
-.ts-pillar-badge {
-  white-space: nowrap;
 }
 
 .ts-scores {

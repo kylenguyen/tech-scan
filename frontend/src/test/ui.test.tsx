@@ -5,10 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   capitalise,
   LoadingState,
-  PILLAR_FULL_NAMES,
-  PillarBadge,
-  PillarBadges,
-  pillarOptionLabel,
   QUOTE_FIELD_NAMES,
   quoteFieldName,
 } from "../components/common";
@@ -201,10 +197,10 @@ describe("ui components", () => {
       (label) => label.textContent,
     );
     expect(labels).toEqual([
-      "Relevance",
+      "Problem fit",
       "Novelty",
       "Evidence",
-      "Maturity",
+      "Readiness",
       "Transferability",
     ]);
     view.unmount();
@@ -213,28 +209,8 @@ describe("ui components", () => {
     expect(noPriority.container.querySelector(".ts-scores-priority")?.textContent).toContain("—");
   });
 
-  it("PillarBadge keeps its text and adds the full name as a tooltip", () => {
-    const view = renderUi(<PillarBadge code="B" />);
-    const badge = badgeIn(view.container);
-    expect(badge.textContent).toBe("B · Professionals");
-    expect(badge.getAttribute("title")).toBe("Pillar B: Social service professionals");
-    expect(badge.className).toBe("ts-pillar-badge");
-    view.unmount();
-
-    const group = renderUi(<PillarBadges codes={["A", "C"]} />);
-    const wrapper = group.container.querySelectorAll(".ts-badges");
-    expect(wrapper).toHaveLength(1);
-    expect(wrapper[0].querySelectorAll("sgds-badge")).toHaveLength(2);
-  });
-
-  it("helpers format pillar options, quote fields and capitals", () => {
-    expect(PILLAR_FULL_NAMES).toEqual({
-      A: "Families and society",
-      B: "Social service professionals",
-      C: "Ecosystem",
-    });
+  it("helpers format quote fields and capitals", () => {
     expect(QUOTE_FIELD_NAMES.outcomes_claimed).toBe("Outcomes claimed");
-    expect(pillarOptionLabel("A", "Families and society")).toBe("A · Families and society");
     expect(quoteFieldName("outcomes_claimed")).toBe("Outcomes claimed");
     expect(quoteFieldName("zzz")).toBe("zzz");
     expect(capitalise("medium")).toBe("Medium");

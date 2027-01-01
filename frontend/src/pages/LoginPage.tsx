@@ -52,7 +52,7 @@ export default function LoginPage(): JSX.Element {
     <main className="login-page">
       <div className="ts-card login-card">
         <h1 className="login-title">Sign in to Tech Scan</h1>
-        <p className="login-subtitle">Weekly scan of social-sector technology initiatives</p>
+        <p className="login-subtitle">Weekly scan of new technologies for families and social services</p>
         {error !== null && (
           <SgdsAlert variant="danger" show>
             {error}

@@ -51,13 +51,6 @@
   color: var(--sgds-color-subtle);
 }
 
-.initiative-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sgds-gap-sm);
-  margin-block-end: var(--sgds-gap-sm);
-}
-
 .initiative-chips {
   display: flex;
   flex-wrap: wrap;
