@@ -14,7 +14,10 @@ export function useScrollToTop(): void {
   }, [key, hash, state, type]);
 }
 
-/** Opens a page at the element its address names, once `ready` is true. */
+/**
+ * Opens a page at the element its address names, once `ready` is true: `#entry-42` names the element with id `at-entry-42`.
+ * With equal names, the browser would jump to the element on Back instead of restoring the position.
+ */
 export function useScrollToHash(ready: boolean): void {
   const { key, hash } = useLocation();
   const type = useNavigationType();
@@ -23,7 +26,7 @@ export function useScrollToHash(ready: boolean): void {
     if (!ready || handled.current === key) return;
     handled.current = key;
     if (hash === "" || (type === "POP" && key !== "default")) return;
-    const target = document.getElementById(hash.slice(1));
+    const target = document.getElementById(`at-${hash.slice(1)}`);
     if (target === null) {
       window.scrollTo(0, 0);
       return;

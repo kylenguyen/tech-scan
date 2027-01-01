@@ -67,7 +67,7 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
     { term: "Main limit", value: entry.main_limit },
   ];
   return (
-    <article id={`entry-${entry.id}`} tabIndex={-1} className="ts-card weekly-entry">
+    <article id={`at-entry-${entry.id}`} tabIndex={-1} className="ts-card weekly-entry">
       <div className="weekly-head">
         <span className="weekly-position">{entry.position}</span>
         <h2 className="weekly-title">

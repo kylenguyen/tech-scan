@@ -15,7 +15,7 @@ function HookPage() {
       <Link to="/b">Go to B</Link>
       <Link to="/a#target">Go to target</Link>
       <button type="button" onClick={() => void navigate(-1)}>Back</button>
-      <div id="target" tabIndex={-1}>Target</div>
+      <div id="at-target" tabIndex={-1}>Target</div>
     </div>
   );
 }
@@ -75,15 +75,16 @@ describe("navigation", () => {
     const first = renderAt("/b", <HookPage />);
 
     await user.click(screen.getByRole("link", { name: "Go to target" }));
-    const target = document.getElementById("target");
+    const target = document.getElementById("at-target");
     expect(target).toHaveFocus();
     expect(target?.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.getElementById("target")).toBeNull();
     expect(window.scrollTo).not.toHaveBeenCalled();
     first.unmount();
     vi.mocked(Element.prototype.scrollIntoView).mockClear();
 
     renderAt("/a#target", <HookPage />);
-    const initialTarget = document.getElementById("target");
+    const initialTarget = document.getElementById("at-target");
     expect(initialTarget).toHaveFocus();
     expect(initialTarget?.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(window.scrollTo).not.toHaveBeenCalled();

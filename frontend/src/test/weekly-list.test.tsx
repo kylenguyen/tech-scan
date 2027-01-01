@@ -304,8 +304,8 @@ describe("Weekly list page", () => {
     expect(within(overview).getByText("Score 72")).toBeInTheDocument();
     const articles = container.querySelectorAll("article");
     expect(articles).toHaveLength(2);
-    expect(articles[0]).toHaveAttribute("id", "entry-42");
-    expect(articles[1]).toHaveAttribute("id", "entry-43");
+    expect(articles[0]).toHaveAttribute("id", "at-entry-42");
+    expect(articles[1]).toHaveAttribute("id", "at-entry-43");
   });
 
   it("opens at the entry in the address", async () => {
@@ -318,10 +318,11 @@ describe("Weekly list page", () => {
     renderWithProviders(<WeeklyListPage />, { route: "/?week=2027-01-04#entry-43" });
 
     await waitFor(() => {
-      const article = document.getElementById("entry-43");
+      const article = document.getElementById("at-entry-43");
       expect(article).not.toBeNull();
       expect(article).toHaveFocus();
     });
+    expect(document.getElementById("entry-43")).toBeNull();
   });
 
   it("shows warnings before what is new", async () => {
