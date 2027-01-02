@@ -1,11 +1,19 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { entryText } from "../entry-text";
 import SourcesPage from "../pages/SourcesPage";
 import TechnologiesPage from "../pages/TechnologiesPage";
 import TechnologyPage from "../pages/TechnologyPage";
-import { source, technologyDetail, technologyRow } from "./scan-fixtures";
+import WeeklyListPage from "../pages/WeeklyListPage";
+import {
+  listEntry,
+  source,
+  technologyDetail,
+  technologyRow,
+  weeklyList,
+} from "./scan-fixtures";
 import { fixtures, json, mockApi, renderWithProviders } from "./utils";
 
 function mock(routes: Parameters<typeof mockApi>[0]): void {
@@ -18,6 +26,8 @@ function valueOf(term: string): Element | null {
 }
 
 describe("Scan pages", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("lists technologies with the latest first", async () => {
     mock({
       "GET /api/technologies": json({
@@ -192,7 +202,9 @@ describe("Scan pages", () => {
       "/?week=2027-01-04#entry-42",
     );
     expect(
-      screen.getByText("Showing 1 of 3: the checked ones, then the latest."),
+      screen.getByText(
+        "Showing 1 of 3: the checked ones, then the latest, so the oldest month may be incomplete.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -449,6 +461,144 @@ describe("Scan pages", () => {
       .getByRole("link", { name: "Unchecked story" })
       .closest("article") as HTMLElement;
     expect(within(uncheckedArticle).queryByText(/Main limit:/)).not.toBeInTheDocument();
+  });
+
+  it("copies a checked publication as the weekly list does", async () => {
+    const user = userEvent.setup();
+    const base = technologyDetail().items[0];
+    const checked = {
+      ...base,
+      notes: ["State media", "Needs a second source"],
+    };
+    const unchecked = {
+      ...base,
+      id: 43,
+      title: "Unchecked story",
+      checked: false,
+      listed_week: null,
+    };
+    mock({
+      "GET /api/technologies/3": json(
+        technologyDetail({ publications: 2, items: [checked, unchecked] }),
+      ),
+    });
+
+    renderWithProviders(<TechnologyPage />, {
+      route: "/technologies/3",
+      path: "/technologies/:id",
+    });
+
+    const titleLink = await screen.findByRole("link", {
+      name: "Quantum link trial in the city",
+    });
+    const article = titleLink.closest("article") as HTMLElement;
+    const note = within(article).getByText("State media. Needs a second source");
+    expect(note).toHaveClass("scan-notes");
+    await user.click(
+      within(article).getByRole("button", {
+        name: "Copy for email: Quantum link trial in the city",
+      }),
+    );
+    const expected = entryText(
+      listEntry({
+        title: checked.title,
+        title_english: checked.title_english,
+        publisher: checked.publisher,
+        published_at: checked.published_at,
+        date_kind: checked.date_kind,
+        url: checked.url,
+        whats_new: checked.summary,
+        main_limit: checked.main_limit,
+        notes: checked.notes,
+      }),
+    );
+    expect(await navigator.clipboard.readText()).toBe(expected);
+
+    const uncheckedArticle = screen
+      .getByRole("link", { name: "Unchecked story" })
+      .closest("article") as HTMLElement;
+    expect(
+      within(uncheckedArticle).queryByRole("button", { name: /Copy for email/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("groups unchecked publications by month", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-06T04:00:00Z") });
+    const base = technologyDetail().items[0];
+    const items = [
+      {
+        ...base,
+        id: 1,
+        title: "January story",
+        checked: false,
+        listed_week: null,
+        published_at: "2027-01-03T09:00:00Z",
+      },
+      {
+        ...base,
+        id: 2,
+        title: "November story one",
+        checked: false,
+        listed_week: null,
+        published_at: "2026-11-12T09:00:00Z",
+      },
+      {
+        ...base,
+        id: 3,
+        title: "November story two",
+        checked: false,
+        listed_week: null,
+        published_at: "2026-11-20T09:00:00Z",
+      },
+    ];
+    mock({
+      "GET /api/technologies/3": json(technologyDetail({ publications: 3, items })),
+    });
+
+    renderWithProviders(<TechnologyPage />, {
+      route: "/technologies/3",
+      path: "/technologies/:id",
+    });
+
+    await screen.findByRole("heading", { level: 1, name: "Quantum networking" });
+    const january = screen.getByText("January 2027 (1)").closest("details") as HTMLElement;
+    expect(january).toHaveAttribute("open");
+    expect(screen.getByText("December 2026: none")).toBeInTheDocument();
+    const november = screen.getByText("November 2026 (2)").closest("details") as HTMLElement;
+    expect(november).not.toHaveAttribute("open");
+  });
+
+  it("leads back to the entry on the weekly list", async () => {
+    const user = userEvent.setup();
+    mock({
+      "GET /api/list?week=2027-01-04": json(weeklyList()),
+      "GET /api/technologies/3": json(technologyDetail()),
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<WeeklyListPage />} />
+        <Route path="/technologies/:id" element={<TechnologyPage />} />
+      </Routes>,
+      { route: "/?week=2027-01-04#entry-42" },
+    );
+
+    const techLink = await screen.findByRole("link", { name: "Quantum networking" });
+    await user.click(techLink);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Quantum networking" }),
+    ).toBeInTheDocument();
+    const backLink = screen.getByRole("link", { name: "Back to the weekly list" });
+    expect(backLink).toHaveAttribute("href", "/?week=2027-01-04#entry-42");
+
+    await user.click(backLink);
+
+    await waitFor(() => {
+      const article = document.getElementById("at-entry-42");
+      expect(article).not.toBeNull();
+      expect(article).toHaveFocus();
+    });
   });
 
   it("lists sources and why one failed", async () => {

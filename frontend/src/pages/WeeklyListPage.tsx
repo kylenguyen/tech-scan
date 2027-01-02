@@ -67,6 +67,7 @@ const PARTS = [
 
 function Entry(props: { entry: ListEntryView }): JSX.Element {
   const entry = props.entry;
+  const { search } = useLocation();
   const metaParts = [entry.publisher, entry.publisher_type];
   if (entry.country !== null) metaParts.push(countryName(entry.country));
   metaParts.push(dateText(entry));
@@ -151,7 +152,12 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
           <div>
             <dt>Technology</dt>
             <dd className="weekly-tech">
-              <Link to={`/technologies/${entry.technology.id}`}>{entry.technology.name}</Link>
+              <Link
+                to={`/technologies/${entry.technology.id}`}
+                state={{ from: `/${search}#entry-${entry.id}` }}
+              >
+                {entry.technology.name}
+              </Link>
               {entry.technology.is_new ? <span className="ts-chip ts-chip--new">New</span> : null}
               <span className="ts-chip">{entry.field}</span>
             </dd>

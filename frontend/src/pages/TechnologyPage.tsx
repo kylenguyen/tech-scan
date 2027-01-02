@@ -4,9 +4,12 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { TechnologyPublication } from "../api/types";
 import { countryName, formatDate, QueryState, usePageTitle } from "../components/common";
+import { CopyButton } from "../components/CopyButton";
 import { ScoreHelp } from "../components/ScoreHelp";
 import { Stage } from "../components/Stage";
 import { PageHeader } from "../components/ui";
+import { entryText } from "../entry-text";
+import { byMonth } from "../months";
 import "./scan-pages.css";
 
 function Publication(props: { item: TechnologyPublication }): JSX.Element {
@@ -32,6 +35,9 @@ function Publication(props: { item: TechnologyPublication }): JSX.Element {
         {item.checked ? <span className="scan-checked">Checked</span> : null}
         <span>{meta.join(" · ")}</span>
       </p>
+      {item.checked && item.notes.length > 0 ? (
+        <p className="scan-notes">{item.notes.join(". ")}</p>
+      ) : null}
       {item.summary !== "" ? <p>{item.summary}</p> : null}
       {item.checked ? (
         <p>
@@ -52,6 +58,14 @@ function Publication(props: { item: TechnologyPublication }): JSX.Element {
           </>
         ) : null}
       </p>
+      {item.checked ? (
+        <p>
+          <CopyButton
+            text={entryText({ ...item, whats_new: item.summary })}
+            label={`Copy for email: ${item.title_english ?? item.title}`}
+          />
+        </p>
+      ) : null}
     </article>
   );
 }
@@ -60,7 +74,10 @@ export default function TechnologyPage(): JSX.Element {
   const params = useParams();
   const id = Number(params.id);
   const state = useLocation().state as { from?: string } | null;
-  const back = "/technologies" + (state?.from ?? "");
+  const from = state?.from ?? "/technologies";
+  const fromTechnologies = from.startsWith("/technologies");
+  const backLabel = fromTechnologies ? "Back to technologies" : "Back to the weekly list";
+  const unknownTo = fromTechnologies ? from : "/technologies";
   const query = useQuery({
     queryKey: ["technology", id],
     queryFn: () => api.technology(id),
@@ -76,8 +93,8 @@ export default function TechnologyPage(): JSX.Element {
     <div className="scan-page">
       <PageHeader
         before={
-          <Link to={back} className="scan-back">
-            Back to technologies
+          <Link to={from} className="scan-back">
+            {backLabel}
           </Link>
         }
         title={data !== undefined ? data.name : "Technology"}
@@ -88,7 +105,7 @@ export default function TechnologyPage(): JSX.Element {
           query={query}
           notFound={{
             message: "Tech Scan does not follow that technology.",
-            to: back,
+            to: unknownTo,
             label: "See all technologies",
           }}
         />
@@ -132,16 +149,25 @@ export default function TechnologyPage(): JSX.Element {
                 The scan has not compared these with their own pages, so read the original before
                 you rely on one.
               </p>
-              <div className="scan-publications">
-                {unchecked.map((item) => (
-                  <Publication key={item.id} item={item} />
-                ))}
-              </div>
+              {byMonth(unchecked, new Date()).map((group, index) =>
+                group.items.length === 0 ? (
+                  <p key={group.key} className="scan-month ts-muted">{`${group.name}: none`}</p>
+                ) : (
+                  <details key={group.key} className="scan-month" open={index === 0}>
+                    <summary>{`${group.name} (${group.items.length})`}</summary>
+                    <div className="scan-publications">
+                      {group.items.map((item) => (
+                        <Publication key={item.id} item={item} />
+                      ))}
+                    </div>
+                  </details>
+                ),
+              )}
             </section>
           ) : null}
           {data.publications > data.items.length ? (
             <p className="ts-muted scan-latest-note">
-              {`Showing ${data.items.length} of ${data.publications}: the checked ones, then the latest.`}
+              {`Showing ${data.items.length} of ${data.publications}: the checked ones, then the latest, so the oldest month may be incomplete.`}
             </p>
           ) : null}
         </>

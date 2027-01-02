@@ -145,7 +145,10 @@ export default function TechnologiesPage(): JSX.Element {
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <th scope="row">
-                      <Link to={`/technologies/${row.id}`} state={{ from: location.search }}>
+                      <Link
+                        to={`/technologies/${row.id}`}
+                        state={{ from: `/technologies${location.search}` }}
+                      >
                         {row.name}
                       </Link>
                       {row.is_new ? <span className="ts-chip ts-chip--new scan-new">New</span> : null}
