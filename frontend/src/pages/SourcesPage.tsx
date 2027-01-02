@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, type JSX } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { SourceStatus, SourceView } from "../api/types";
 import { countryName, formatDate, QueryState, usePageTitle } from "../components/common";
 import { NoMatch } from "../components/NoMatch";
 import { Button, PageHeader } from "../components/ui";
 import { matchesWords, useFilters } from "../filters";
+import { KEEP_SCROLL } from "../scroll";
 import { explainError } from "../source-errors";
 import "./scan-pages.css";
 
@@ -107,6 +109,23 @@ export default function SourcesPage(): JSX.Element {
       : Array.from(new Set(data.sources.map((source) => source.country))).sort((a, b) =>
           countryName(a).localeCompare(countryName(b)),
         );
+  const shares =
+    data === undefined
+      ? []
+      : countries
+          .map((code) => {
+            const sources = data.sources.filter((source) => source.country === code);
+            return {
+              code,
+              name: countryName(code),
+              working: sources.filter((source) => source.status === "working").length,
+              total: sources.length,
+            };
+          })
+          .sort(
+            (a, b) =>
+              a.working / a.total - b.working / b.total || a.name.localeCompare(b.name),
+          );
 
   function showMatches(): void {
     filters.clear(["status", "country"]);
@@ -144,6 +163,28 @@ export default function SourcesPage(): JSX.Element {
               </div>
             ))}
           </dl>
+          <section className="scan-countries">
+            <h2 className="scan-heading">Working sources in each country</h2>
+            <ul>
+              {shares.map((item) => (
+                <li key={item.code}>
+                  <Link
+                    to={{ search: `?country=${item.code}` }}
+                    replace
+                    state={KEEP_SCROLL}
+                    aria-current={item.code === country ? "true" : undefined}
+                  >
+                    <span>{item.name}</span>{" "}
+                    <span
+                      className={item.working === 0 ? "scan-share scan-share--none" : "scan-share"}
+                    >
+                      {`${item.working} of ${item.total}`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
           <div className="ts-filters">
             <div className="ts-field ts-field--search">
               <label htmlFor="sources-q">Find a source</label>

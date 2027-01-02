@@ -271,6 +271,66 @@ describe("Sources page", () => {
     expect(screen.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
   });
 
+  it("counts the working sources in each country", async () => {
+    mockSources([
+      source({ id: 1, name: "Seoul Working", country: "KR", status: "working" }),
+      source({ id: 2, name: "Seoul Quiet", country: "KR", status: "quiet" }),
+      source({ id: 3, name: "London One", country: "GB", status: "working" }),
+      source({ id: 4, name: "London Two", country: "GB", status: "working" }),
+      source({ id: 5, name: "Stockholm Quiet", country: "SE", status: "not_read" }),
+      source({ id: 6, name: "Paris Working", country: "FR", status: "working" }),
+    ]);
+    renderWithProviders(<SourcesPage />, { route: "/sources" });
+
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "Working sources in each country",
+    });
+    const section = heading.closest("section") as HTMLElement;
+    expect(
+      within(section)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual([
+      "Sweden 0 of 1",
+      "South Korea 1 of 2",
+      "France 1 of 1",
+      "United Kingdom 2 of 2",
+    ]);
+    expect(within(section).getByText("0 of 1")).toHaveClass("scan-share", "scan-share--none");
+    expect(within(section).getByText("1 of 2")).toHaveClass("scan-share");
+    expect(within(section).getByText("1 of 2")).not.toHaveClass("scan-share--none");
+  });
+
+  it("opens a country whatever was chosen before", async () => {
+    const user = userEvent.setup();
+    mockSources([
+      source({
+        id: 1,
+        name: "Seoul Failed",
+        country: "KR",
+        status: "failed",
+        errors: ["HTTP 403 for https://a.example"],
+      }),
+      source({ id: 2, name: "Seoul Working", country: "KR", status: "working" }),
+    ]);
+    renderWithProviders(<SourcesPage />, { route: "/sources?status=failed&q=zzz" });
+
+    const link = await screen.findByRole("link", { name: "South Korea 1 of 2" });
+    await user.click(link);
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Seoul Failed")).toBeInTheDocument();
+    expect(within(table).getByText("Seoul Working")).toBeInTheDocument();
+    expect(screen.getByLabelText("Find a source")).toHaveValue("");
+    expect(screen.getByLabelText("Status")).toHaveValue("");
+    expect(screen.getByLabelText("Country")).toHaveValue("KR");
+    expect(screen.getByRole("link", { name: "South Korea 1 of 2" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
   it("says when there are no sources yet", async () => {
     mockSources([]);
     renderWithProviders(<SourcesPage />, { route: "/sources" });
