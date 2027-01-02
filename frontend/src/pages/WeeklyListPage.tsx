@@ -58,7 +58,12 @@ function missingListReason(
   }
 }
 
-const PARTS = ["Advance", "Movement", "Reach"] as const;
+const PARTS = [
+  { name: "Advance", key: "advance", max: 40 },
+  { name: "Movement", key: "movement", max: 30 },
+  { name: "Reach", key: "reach", max: 20 },
+  { name: "Source", key: "source", max: 10 },
+] as const;
 
 function Entry(props: { entry: ListEntryView }): JSX.Element {
   const entry = props.entry;
@@ -70,7 +75,6 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
     { term: "Application", value: entry.application },
     { term: "Main limit", value: entry.main_limit },
   ];
-  const parts = { Advance: entry.advance, Movement: entry.movement, Reach: entry.reach };
   return (
     <article id={`at-entry-${entry.id}`} tabIndex={-1} className="weekly-entry">
       <div className="weekly-head">
@@ -127,17 +131,20 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
             <strong>{entry.score}</strong> of 100
           </p>
           <dl className="weekly-parts">
-            {PARTS.map((name) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>
-                  <span className="weekly-bar" aria-hidden="true">
-                    <span style={{ width: `${parts[name] * 20}%` }} />
-                  </span>
-                  {parts[name]}
-                </dd>
-              </div>
-            ))}
+            {PARTS.map((part) => {
+              const points = entry.points[part.key];
+              return (
+                <div key={part.name}>
+                  <dt>{part.name}</dt>
+                  <dd>
+                    <span className="weekly-bar" aria-hidden="true">
+                      <span style={{ width: `${(points / part.max) * 100}%` }} />
+                    </span>
+                    <span className="weekly-points">{`${points} of ${part.max}`}</span>
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </div>
         <dl className="weekly-about">
@@ -272,6 +279,18 @@ export default function WeeklyListPage(): JSX.Element {
                 <p>{notice}</p>
               </Notice>
             ) : null}
+            {data.week_start === (weeks[0] ?? null) && data.sources.countries_out.length > 0 ? (
+              <p className="weekly-out">
+                {"No working source in "}
+                {data.sources.countries_out.map((code, index, all) => (
+                  <span key={code}>
+                    {index === 0 ? "" : index === all.length - 1 ? " or " : ", "}
+                    <Link to={`/sources?country=${code}`}>{countryName(code)}</Link>
+                  </span>
+                ))}
+                . Developments from there may be missing.
+              </p>
+            ) : null}
             {entries.length === 0 ? (
               <p className="ts-muted">No list yet. The first scan makes one.</p>
             ) : (
@@ -291,11 +310,14 @@ export default function WeeklyListPage(): JSX.Element {
                           {entry.title_english ?? entry.title}
                         </Link>
                         <span className="weekly-row-facts">
+                          <span>{entry.publisher_type}</span>
+                          {entry.cautions.map((caution, index) => (
+                            <span key={index} className="weekly-care">
+                              {caution}
+                            </span>
+                          ))}
                           <Stage name={entry.stage} />
                           <span>{entry.field}</span>
-                          {entry.notes.length > 0 ? (
-                            <span className="weekly-care">Read with care</span>
-                          ) : null}
                         </span>
                       </div>
                       <span className="weekly-overview-score">

@@ -21,10 +21,9 @@ export type ListEntryView = {
   whats_new: string;
   application: string | null;
   main_limit: string | null;
-  advance: number;
-  movement: number;
-  reach: number;
+  points: { advance: number; movement: number; reach: number; source: number };
   score: number;
+  cautions: string[];
   notes: string[];
 };
 
@@ -44,7 +43,7 @@ export type WeeklyList = {
   week_start: string | null;
   weeks: string[];
   this_week: ThisWeek;
-  sources: { total: number; failed: number };
+  sources: { total: number; failed: number; countries_out: string[] };
   entries: ListEntryView[];
   last_scan: LastScan | null;
 };
@@ -65,10 +64,12 @@ export type TechnologyPublication = {
   publisher: string;
   country: string | null;
   published_at: string | null;
+  date_kind: "published" | "found" | "unknown";
   stage: string | null;
   score: number;
   summary: string;
   main_limit: string | null;
+  notes: string[];
   checked: boolean;
   listed_week: string | null;
 };

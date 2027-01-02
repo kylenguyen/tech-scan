@@ -91,7 +91,7 @@ describe("app shell and routing", () => {
 
   it("shows the last scan and how much each page holds", async () => {
     renderSignedIn("/sources", {
-      "GET /api/list": json(weeklyList({ sources: { total: 6, failed: 1 } })),
+      "GET /api/list": json(weeklyList({ sources: { total: 6, failed: 1, countries_out: [] } })),
       "GET /api/technologies": json({ technologies: [technologyRow(), technologyRow({ id: 4 })] }),
       "GET /api/sources": json({ sources: [source()] }),
     });

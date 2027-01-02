@@ -76,9 +76,10 @@ describe("Weekly list page", () => {
     expect(item.getByText("Main limit")).toBeInTheDocument();
     expect(item.getByText("Needs a direct line of sight.")).toBeInTheDocument();
     expect(article).toHaveTextContent("Score 72 of 100");
-    expect(valueOf(item, "Advance")).toHaveTextContent(/^4$/);
-    expect(valueOf(item, "Movement")).toHaveTextContent(/^3$/);
-    expect(valueOf(item, "Reach")).toHaveTextContent(/^3$/);
+    expect(valueOf(item, "Advance")).toHaveTextContent(/^32 of 40$/);
+    expect(valueOf(item, "Movement")).toHaveTextContent(/^18 of 30$/);
+    expect(valueOf(item, "Reach")).toHaveTextContent(/^12 of 20$/);
+    expect(valueOf(item, "Source")).toHaveTextContent(/^10 of 10$/);
     expect(valueOf(item, "Link to MSF")).toHaveTextContent(/^Direct$/);
   });
 
@@ -136,7 +137,6 @@ describe("Weekly list page", () => {
       item.getByText("Example Journal · Peer-reviewed journal · United Kingdom · found 3 Jan 2027"),
     ).toBeInTheDocument();
     expect(valueOf(item, "Link to MSF")).toHaveTextContent(/^Not labelled yet$/);
-    expect(screen.getByText("Read with care")).toBeInTheDocument();
     expect(item.getByText("State media.")).toBeInTheDocument();
     expect(item.getByText("Company research.")).toBeInTheDocument();
   });
@@ -185,7 +185,7 @@ describe("Weekly list page", () => {
   it("reports the last scan and links to failed sources", async () => {
     mockSignedIn(
       weeklyList({
-        sources: { total: 6, failed: 1 },
+        sources: { total: 6, failed: 1, countries_out: [] },
         last_scan: {
           status: "success",
           started_at: "2027-01-06T02:00:00Z",
@@ -209,7 +209,7 @@ describe("Weekly list page", () => {
 
     mockSignedIn(
       weeklyList({
-        sources: { total: 6, failed: 0 },
+        sources: { total: 6, failed: 0, countries_out: [] },
         last_scan: {
           status: "failed",
           started_at: "2027-01-06T02:00:00Z",
@@ -513,5 +513,98 @@ describe("Weekly list page", () => {
 
     expect(await screen.findByText("There is no list for that week.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the newest list" })).toHaveAttribute("href", "/");
+  });
+
+  it("gives the type of source and the reason for care in a row", async () => {
+    const entry = listEntry({
+      publisher_type: "State media",
+      cautions: ["Needs a second source", "Abstract only"],
+    });
+    mockSignedIn(weeklyList({ entries: [entry] }));
+
+    renderWithProviders(<WeeklyListPage />, { route: "/" });
+
+    const overview = await screen.findByRole("navigation", {
+      name: "Publications in this list",
+    });
+    const item = within(overview);
+    const type = item.getByText("State media");
+    const caution = item.getByText("Needs a second source");
+    const abstract = item.getByText("Abstract only");
+    const stage = item.getByText("Prototype");
+    expect(caution).toHaveClass("weekly-care");
+    expect(abstract).toHaveClass("weekly-care");
+    expect(type.compareDocumentPosition(caution) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      caution.compareDocumentPosition(abstract) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(abstract.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Read with care")).not.toBeInTheDocument();
+  });
+
+  it("shows points that add up to the score", async () => {
+    const entry = listEntry({
+      points: { advance: 32, movement: 18, reach: 16, source: 10 },
+      score: 76,
+    });
+    mockSignedIn(weeklyList({ entries: [entry] }));
+
+    renderWithProviders(<WeeklyListPage />, { route: "/" });
+
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "Quantum link trial in the city",
+    });
+    const article = heading.closest("article") as HTMLElement;
+    const item = within(article);
+    expect(item.getByText("76")).toBeInTheDocument();
+    expect(valueOf(item, "Advance")).toHaveTextContent(/^32 of 40$/);
+    expect(valueOf(item, "Movement")).toHaveTextContent(/^18 of 30$/);
+    expect(valueOf(item, "Reach")).toHaveTextContent(/^16 of 20$/);
+    expect(valueOf(item, "Source")).toHaveTextContent(/^10 of 10$/);
+    const advance = valueOf(item, "Advance") as HTMLElement;
+    expect(advance.querySelector(".weekly-bar > span")).toHaveStyle("width: 80%");
+  });
+
+  it("names a country with no working source", async () => {
+    mockSignedIn(
+      weeklyList({
+        sources: { total: 6, failed: 0, countries_out: ["KR", "SE"] },
+      }),
+    );
+    const newest = renderWithProviders(<WeeklyListPage />, { route: "/" });
+    await screen.findByRole("heading", { level: 2, name: "Quantum link trial in the city" });
+
+    const paragraph = newest.container.querySelector("p.weekly-out") as HTMLElement;
+    expect(paragraph).not.toBeNull();
+    expect(paragraph).toHaveTextContent(
+      "No working source in South Korea or Sweden. Developments from there may be missing.",
+    );
+    expect(within(paragraph).getByRole("link", { name: "South Korea" })).toHaveAttribute(
+      "href",
+      "/sources?country=KR",
+    );
+    newest.unmount();
+
+    mockSignedIn(
+      weeklyList({
+        sources: { total: 6, failed: 0, countries_out: [] },
+      }),
+    );
+    const empty = renderWithProviders(<WeeklyListPage />, { route: "/" });
+    await screen.findByRole("heading", { level: 2, name: "Quantum link trial in the city" });
+    expect(empty.container.querySelector("p.weekly-out")).toBeNull();
+    empty.unmount();
+
+    mockSignedIn(
+      weeklyList({
+        week_start: "2026-12-28",
+        weeks: ["2027-01-04", "2026-12-28"],
+        sources: { total: 6, failed: 0, countries_out: ["KR", "SE"] },
+      }),
+    );
+    const older = renderWithProviders(<WeeklyListPage />, { route: "/" });
+    await screen.findByRole("heading", { level: 2, name: "Quantum link trial in the city" });
+    expect(older.container.querySelector("p.weekly-out")).toBeNull();
   });
 });

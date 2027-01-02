@@ -55,7 +55,7 @@ describe("entry parts", () => {
   it("explains the score and the stages", () => {
     const { getByText } = renderWithProviders(<ScoreHelp />);
     expect(getByText("What the score and stages mean")).toBeInTheDocument();
-    expect(getByText("Movement, 0 to 5")).toBeInTheDocument();
+    expect(getByText("Movement, up to 30 points")).toBeInTheDocument();
     expect(getByText("Stages, from earliest to latest")).toBeInTheDocument();
   });
 });
