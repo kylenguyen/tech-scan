@@ -304,6 +304,10 @@ textarea {
   margin-bottom: var(--sgds-gap-md);
 }
 
+.ts-filters > .ts-btn {
+  align-self: flex-end;
+}
+
 .ts-filters .ts-field {
   min-width: 0;
 }

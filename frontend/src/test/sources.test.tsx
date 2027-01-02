@@ -201,4 +201,82 @@ describe("Sources page", () => {
       meaning.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it("shows a source that the status hides", async () => {
+    const user = userEvent.setup();
+    mockSources([
+      source({ id: 1, name: "Harbour Labs", status: "working" }),
+      source({
+        id: 2,
+        name: "Broken Feed",
+        status: "failed",
+        errors: ["HTTP 403 for https://a.example"],
+      }),
+    ]);
+    renderWithProviders(<SourcesPage />, { route: "/sources?status=failed&q=harbour" });
+
+    expect(
+      await screen.findByText(
+        "No source matches “harbour” with these choices. 1 source matches with another status.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show it" }));
+
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Harbour Labs")).toBeInTheDocument();
+    expect(screen.getByLabelText("Status")).toHaveValue("");
+    const search = screen.getByLabelText("Find a source");
+    expect(search).toHaveValue("harbour");
+    expect(search).toHaveFocus();
+  });
+
+  it("names every choice that hides a source", async () => {
+    mockSources([
+      source({ id: 1, name: "Harbour Labs", country: "GB", status: "working" }),
+      source({ id: 2, name: "Harbour Works", country: "GB", status: "working" }),
+    ]);
+    renderWithProviders(<SourcesPage />, {
+      route: "/sources?status=failed&country=JP&q=harbour",
+    });
+
+    expect(
+      await screen.findByText(
+        "No source matches “harbour” with these choices. 2 sources match with another status or country.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show all 2" })).toBeInTheDocument();
+  });
+
+  it("clears every choice at once", async () => {
+    const user = userEvent.setup();
+    mockSources([
+      source({ id: 1, name: "Harbour Labs", country: "GB", status: "working" }),
+      source({ id: 2, name: "Broken Feed", country: "US", status: "failed" }),
+    ]);
+    renderWithProviders(<SourcesPage />, {
+      route: "/sources?status=failed&country=GB&q=harbour",
+    });
+
+    const clearAll = await screen.findByRole("button", { name: "Clear all" });
+    await user.click(clearAll);
+
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Harbour Labs")).toBeInTheDocument();
+    expect(within(table).getByText("Broken Feed")).toBeInTheDocument();
+    const search = screen.getByLabelText("Find a source");
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+    expect(screen.getByLabelText("Status")).toHaveValue("");
+    expect(screen.getByLabelText("Country")).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
+  });
+
+  it("says when there are no sources yet", async () => {
+    mockSources([]);
+    renderWithProviders(<SourcesPage />, { route: "/sources" });
+
+    expect(await screen.findByText("There are no sources yet.")).toBeInTheDocument();
+    expect(screen.queryByText("No source matches.")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Find a source")).not.toBeInTheDocument();
+  });
 });

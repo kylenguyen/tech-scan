@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import type { JSX } from "react";
+import { useRef, type JSX } from "react";
 import { api } from "../api/client";
 import type { SourceStatus, SourceView } from "../api/types";
 import { countryName, formatDate, QueryState, usePageTitle } from "../components/common";
-import { PageHeader } from "../components/ui";
+import { NoMatch } from "../components/NoMatch";
+import { Button, PageHeader } from "../components/ui";
 import { matchesWords, useFilters } from "../filters";
 import { explainError } from "../source-errors";
 import "./scan-pages.css";
@@ -77,6 +78,7 @@ function sourceSubtitle(sources: SourceView[], rows: SourceView[]): string {
 export default function SourcesPage(): JSX.Element {
   usePageTitle("Sources");
   const filters = useFilters();
+  const searchRef = useRef<HTMLInputElement>(null);
   const query = useQuery({ queryKey: ["sources"], queryFn: api.sources });
   const data = query.data;
 
@@ -93,12 +95,28 @@ export default function SourcesPage(): JSX.Element {
             (status === "" || source.status === status) &&
             (country === "" || source.country === country),
         );
+  const hidden =
+    data === undefined || q === ""
+      ? 0
+      : data.sources.filter((source) => matchesWords(q, source.name)).length;
+  const choices =
+    status !== "" && country !== "" ? "status or country" : status !== "" ? "status" : "country";
   const countries =
     data === undefined
       ? []
       : Array.from(new Set(data.sources.map((source) => source.country))).sort((a, b) =>
           countryName(a).localeCompare(countryName(b)),
         );
+
+  function showMatches(): void {
+    filters.clear(["status", "country"]);
+    searchRef.current?.focus();
+  }
+
+  function clearAll(): void {
+    filters.clear(["q", "status", "country"]);
+    searchRef.current?.focus();
+  }
 
   return (
     <div className="scan-page">
@@ -112,6 +130,8 @@ export default function SourcesPage(): JSX.Element {
       />
       {data === undefined ? (
         <QueryState query={query} />
+      ) : data.sources.length === 0 ? (
+        <p className="ts-muted">There are no sources yet.</p>
       ) : (
         <>
           <dl className="scan-legend">
@@ -128,6 +148,7 @@ export default function SourcesPage(): JSX.Element {
             <div className="ts-field ts-field--search">
               <label htmlFor="sources-q">Find a source</label>
               <input
+                ref={searchRef}
                 id="sources-q"
                 type="search"
                 className="ts-input"
@@ -167,9 +188,18 @@ export default function SourcesPage(): JSX.Element {
                 ))}
               </select>
             </div>
+            {q !== "" || status !== "" || country !== "" ? (
+              <Button onClick={clearAll}>Clear all</Button>
+            ) : null}
           </div>
           {rows.length === 0 ? (
-            <p className="ts-muted">No source matches.</p>
+            <NoMatch
+              noun={{ one: "source", many: "sources" }}
+              query={q}
+              hidden={hidden}
+              choices={choices}
+              onShow={showMatches}
+            />
           ) : (
             <table className="ts-table ts-table--stack">
               <caption className="visually-hidden">Sources</caption>

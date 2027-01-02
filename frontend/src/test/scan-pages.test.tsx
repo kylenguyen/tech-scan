@@ -546,4 +546,51 @@ describe("Scan pages", () => {
     expect(screen.queryByText(/0 failed/)).not.toBeInTheDocument();
     expect(screen.queryByText(/0 quiet/)).not.toBeInTheDocument();
   });
+
+  it("shows a technology that the field hides", async () => {
+    const user = userEvent.setup();
+    mock({
+      "GET /api/technologies": json({
+        technologies: [
+          technologyRow({
+            id: 1,
+            name: "Post-quantum cryptography",
+            field: "Security and privacy",
+            description: "Encryption built on maths that quantum computers cannot break.",
+            latest_at: "2027-01-03T09:00:00Z",
+          }),
+          technologyRow({
+            id: 2,
+            name: "Quantum sensors",
+            field: "Quantum",
+            description: "Sensors that measure tiny magnetic fields.",
+            latest_at: "2027-01-02T09:00:00Z",
+          }),
+        ],
+      }),
+    });
+    renderWithProviders(<TechnologiesPage />, {
+      route: "/technologies?field=Quantum&q=post-quantum",
+    });
+
+    expect(
+      await screen.findByText(
+        "No technology matches “post-quantum” with these choices. 1 technology matches with another field.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show it" }));
+
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Post-quantum cryptography")).toBeInTheDocument();
+  });
+
+  it("says when there are no technologies yet", async () => {
+    mock({
+      "GET /api/technologies": json({ technologies: [] }),
+    });
+    renderWithProviders(<TechnologiesPage />, { route: "/technologies" });
+
+    expect(await screen.findByText("There are no technologies yet.")).toBeInTheDocument();
+    expect(screen.queryByText("No technology matches.")).not.toBeInTheDocument();
+  });
 });

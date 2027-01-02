@@ -17,7 +17,11 @@ export function matchesWords(query: string, text: string): boolean {
 }
 
 /** Filters kept in the page's address. `get` gives "" when a filter is not set; `set` with "" removes it. */
-export function useFilters(): { get(name: string): string; set(name: string, value: string): void } {
+export function useFilters(): {
+  get(name: string): string;
+  set(name: string, value: string): void;
+  clear(names: string[]): void;
+} {
   const [params, setSearchParams] = useSearchParams();
   return {
     get(name: string): string {
@@ -27,6 +31,11 @@ export function useFilters(): { get(name: string): string; set(name: string, val
       const next = new URLSearchParams(params);
       if (value === "") next.delete(name);
       else next.set(name, value);
+      setSearchParams(next, { replace: true, state: KEEP_SCROLL });
+    },
+    clear(names: string[]): void {
+      const next = new URLSearchParams(params);
+      for (const name of names) next.delete(name);
       setSearchParams(next, { replace: true, state: KEEP_SCROLL });
     },
   };

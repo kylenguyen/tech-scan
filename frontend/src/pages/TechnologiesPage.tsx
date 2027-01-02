@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import type { JSX } from "react";
+import { useRef, type JSX } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import type { TechnologyRow } from "../api/types";
 import { formatDate, QueryState, usePageTitle } from "../components/common";
+import { NoMatch } from "../components/NoMatch";
 import { Stage } from "../components/Stage";
-import { PageHeader } from "../components/ui";
+import { Button, PageHeader } from "../components/ui";
 import { matchesWords, useFilters } from "../filters";
 import "./scan-pages.css";
 
@@ -21,6 +22,7 @@ function byLatest(a: TechnologyRow, b: TechnologyRow): number {
 export default function TechnologiesPage(): JSX.Element {
   const location = useLocation();
   const filters = useFilters();
+  const searchRef = useRef<HTMLInputElement>(null);
   const q = filters.get("q");
   const field = filters.get("field");
   const query = useQuery({ queryKey: ["technologies"], queryFn: api.technologies });
@@ -43,6 +45,12 @@ export default function TechnologiesPage(): JSX.Element {
               matchesWords(q, `${item.name} ${item.description ?? ""}`),
           )
           .sort(byLatest);
+  const hidden =
+    data === undefined || q === ""
+      ? 0
+      : data.technologies.filter((item) =>
+          matchesWords(q, `${item.name} ${item.description ?? ""}`),
+        ).length;
 
   const subtitle =
     data === undefined
@@ -55,6 +63,16 @@ export default function TechnologiesPage(): JSX.Element {
     filters.set("field", value);
   }
 
+  function showMatches(): void {
+    filters.clear(["field"]);
+    searchRef.current?.focus();
+  }
+
+  function clearAll(): void {
+    filters.clear(["q", "field"]);
+    searchRef.current?.focus();
+  }
+
   return (
     <div className="scan-page">
       <PageHeader
@@ -64,12 +82,15 @@ export default function TechnologiesPage(): JSX.Element {
 
       {data === undefined ? (
         <QueryState query={query} />
+      ) : data.technologies.length === 0 ? (
+        <p className="ts-muted">There are no technologies yet.</p>
       ) : (
         <>
           <div className="ts-filters">
             <div className="ts-field ts-field--search">
               <label htmlFor="technologies-q">Find a technology</label>
               <input
+                ref={searchRef}
                 id="technologies-q"
                 type="search"
                 className="ts-input"
@@ -93,9 +114,18 @@ export default function TechnologiesPage(): JSX.Element {
                 ))}
               </select>
             </div>
+            {q !== "" || field !== "" ? (
+              <Button onClick={clearAll}>Clear all</Button>
+            ) : null}
           </div>
           {rows.length === 0 ? (
-            <p className="ts-muted">No technology matches.</p>
+            <NoMatch
+              noun={{ one: "technology", many: "technologies" }}
+              query={q}
+              hidden={hidden}
+              choices="field"
+              onShow={showMatches}
+            />
           ) : (
             <table className="ts-table ts-table--stack">
               <caption className="visually-hidden">Followed technologies</caption>
