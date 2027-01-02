@@ -1,0 +1,440 @@
+/* Narrow screens: the list, then every entry below it. Wide screens: the list beside the chosen entry. */
+.weekly-side,
+.weekly-entry {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--sgds-gap-lg);
+}
+
+.weekly-status {
+  margin: 0 0 var(--sgds-gap-md);
+  color: var(--sgds-color-subtle);
+}
+
+.weekly-out {
+  margin: 0 0 var(--sgds-gap-xs);
+  color: var(--ts-warning-text);
+  font-size: 0.875rem;
+}
+
+.weekly-week .ts-select {
+  max-width: 100%;
+}
+
+.weekly-position {
+  flex-shrink: 0;
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The list */
+.weekly-overview ol,
+.weekly-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-overview {
+  margin-inline: calc(-1 * var(--sgds-gap-lg));
+  border-top: 1px solid var(--sgds-border-color-muted);
+}
+
+.weekly-overview li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: 0 var(--sgds-gap-sm);
+  align-items: baseline;
+  padding: 12px var(--sgds-gap-lg);
+  border-bottom: 1px solid var(--sgds-border-color-muted);
+}
+
+.weekly-overview li:hover {
+  background: var(--ts-tint);
+}
+
+.weekly-row {
+  min-width: 0;
+}
+
+.weekly-overview a {
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+/* The whole row is the link's target. */
+.weekly-overview a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.weekly-overview a:focus-visible {
+  outline: none;
+}
+
+.weekly-overview a:focus-visible::after {
+  outline: 2px solid var(--ts-teal);
+  outline-offset: -2px;
+}
+
+.weekly-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+}
+
+.weekly-keys {
+  display: none;
+}
+
+.weekly-care {
+  color: var(--ts-warning-text);
+  font-weight: 600;
+}
+
+.weekly-overview-score {
+  color: var(--ts-teal);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* An entry */
+.weekly-list > li {
+  min-width: 0;
+  border-top: 8px solid var(--ts-tile);
+}
+
+.weekly-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sgds-gap-xs);
+  overflow-wrap: anywhere;
+}
+
+/* Keep the one-line address from shrinking away in a pane that scrolls. */
+.weekly-entry > * {
+  flex-shrink: 0;
+}
+
+.weekly-entry p {
+  margin: 0;
+}
+
+.weekly-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sgds-gap-sm);
+  min-width: 0;
+}
+
+.weekly-title {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.weekly-title a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.weekly-meta,
+.weekly-address,
+.weekly-via {
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+}
+
+/* One line on screen; copying it still gives the whole address. */
+.weekly-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weekly-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ts-warning-text);
+  font-weight: 600;
+}
+
+.weekly-facts {
+  display: grid;
+  gap: var(--sgds-gap-md);
+  margin: var(--sgds-gap-sm) 0;
+}
+
+.weekly-fact dt {
+  color: var(--ts-teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.weekly-fact dd {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.weekly-fact--limit {
+  padding-left: 12px;
+  border-left: 4px solid var(--ts-rule);
+}
+
+.weekly-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--sgds-gap-md) var(--sgds-gap-xl);
+  margin-block: var(--sgds-gap-sm);
+  padding-block: var(--sgds-gap-md);
+  border-block: 1px solid var(--sgds-border-color-muted);
+}
+
+.weekly-score {
+  color: var(--sgds-color-subtle);
+  font-size: 0.875rem;
+}
+
+.weekly-score strong {
+  color: var(--sgds-color-default);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.weekly-parts,
+.weekly-about {
+  display: grid;
+  align-content: start;
+  gap: var(--sgds-gap-xs);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.weekly-parts {
+  margin-top: var(--sgds-gap-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-parts > div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+}
+
+.weekly-parts dd,
+.weekly-about dd {
+  margin: 0;
+}
+
+.weekly-parts dd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.weekly-bar {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--sgds-border-color-muted);
+}
+
+.weekly-points {
+  min-width: 4rem;
+  text-align: right;
+}
+
+.weekly-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ts-teal);
+}
+
+.weekly-about {
+  gap: 12px;
+}
+
+.weekly-about dt {
+  color: var(--sgds-color-subtle);
+}
+
+.weekly-tech {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--sgds-gap-xs);
+}
+
+.weekly-tech .ts-chip {
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  .weekly-side,
+  .weekly-entry {
+    padding: var(--sgds-gap-md);
+  }
+
+  .weekly-overview {
+    margin-inline: calc(-1 * var(--sgds-gap-md));
+  }
+
+  .weekly-overview li {
+    padding-inline: var(--sgds-gap-md);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Each column scrolls by itself, so the page never does and no two scroll bars meet. */
+  .weekly-page--split {
+    display: grid;
+    grid-template-columns: minmax(340px, 6fr) minmax(0, 7fr);
+    height: 100vh;
+  }
+
+  .weekly-page--split .weekly-side {
+    overflow-y: auto;
+    padding-block: 10px 0;
+    border-right: 1px solid var(--sgds-border-color-muted);
+  }
+
+  /* Tight enough for ten publications on a laptop. */
+  .weekly-page--split .ts-page-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .weekly-page--split .ts-page-title {
+    font-size: 1.375rem;
+  }
+
+  .weekly-page--split .ts-page-subtitle {
+    margin-top: 0;
+    font-size: 0.875rem;
+  }
+
+  .weekly-week {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .weekly-overview li {
+    padding-block: 5px;
+  }
+
+  .weekly-overview li:has(a[aria-current]) {
+    background: var(--ts-tile);
+    box-shadow: inset 4px 0 var(--ts-teal);
+  }
+
+  .weekly-overview a {
+    display: -webkit-box;
+    font-size: 0.9375rem;
+    line-height: 1.25;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .weekly-overview-score {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .weekly-row-facts {
+    margin-top: 1px;
+    line-height: 1.35;
+  }
+
+  /* The stage's name is enough beside the type of source. */
+  .weekly-row-facts .ts-track {
+    display: none;
+  }
+
+  .weekly-keys {
+    display: block;
+    margin: 0;
+    padding: 8px var(--sgds-gap-lg);
+    color: var(--sgds-color-subtle);
+    font-size: 0.875rem;
+  }
+
+  /* The sidebar says this. */
+  .weekly-status {
+    display: none;
+  }
+
+  /* One entry at a time. */
+  .weekly-list {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .weekly-list > li {
+    height: 100%;
+    border: 0;
+  }
+
+  .weekly-list > li:not(.weekly-selected) {
+    display: none;
+  }
+
+  .weekly-entry {
+    height: 100%;
+    overflow-y: auto;
+    padding: 32px 36px;
+  }
+
+  .weekly-entry:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .weekly-title {
+    font-size: 1.625rem;
+  }
+
+  .weekly-fact dd {
+    font-size: 1.0625rem;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 860px) {
+  .weekly-overview li {
+    padding-block: 8px;
+  }
+}
+
+/* A laptop: one line of facts for each title. The field comes last, so it is what gives way. */
+@media (min-width: 1280px) and (max-height: 859px) {
+  .weekly-row-facts {
+    height: 1.35em;
+    overflow: hidden;
+  }
+
+  .weekly-keys {
+    display: none;
+  }
+}
+
+/* Too low for ten titles of two lines. */
+@media (min-width: 1280px) and (max-height: 759px) {
+  .weekly-overview a {
+    -webkit-line-clamp: 1;
+  }
+}
