@@ -123,7 +123,7 @@ describe("api scan", () => {
       week_start: null,
       weeks: [],
       this_week: { week_start: "2027-01-04", status: "not_scanned" },
-      sources: { total: 0, failed: 0 },
+      sources: { total: 0, failed: 0, countries_out: [] },
       entries: [],
       last_scan: null,
     });
@@ -198,7 +198,7 @@ describe("api scan", () => {
 
     const list = await get("/api/list");
     expect(list.statusCode).toBe(200);
-    expect(list.json().sources).toEqual({ total: 2, failed: 1 });
+    expect(list.json().sources).toEqual({ total: 2, failed: 1, countries_out: [] });
 
     const sources = await get("/api/sources");
     expect(sources.statusCode).toBe(200);
@@ -365,10 +365,9 @@ describe("api scan", () => {
       whats_new: "It links two quantum computers across the city.",
       application: "Secure data links",
       main_limit: "Needs a direct line of sight.",
-      advance: 4,
-      movement: 3,
-      reach: 2,
+      points: { advance: 32, movement: 18, reach: 8, source: 5 },
       score: 70,
+      cautions: ["Needs a second source", "Abstract only"],
       notes: ["State media. Performance claims need a second source", "Only the abstract or summary could be read"],
     });
     expect(entries[1].title_english).toBeNull();
@@ -553,10 +552,12 @@ describe("api scan", () => {
         publisher: "Journal A",
         country: "GB",
         published_at: "2027-01-03T09:00:00Z",
+        date_kind: "published",
         stage: "Trial",
         score: 72,
         summary: "New text",
         main_limit: null,
+        notes: [],
         checked: true,
         listed_week: "2027-01-04",
       },
@@ -568,10 +569,12 @@ describe("api scan", () => {
         publisher: "Journal C",
         country: null,
         published_at: "2027-01-02T09:00:00Z",
+        date_kind: "published",
         stage: "Trial",
         score: 60,
         summary: "",
         main_limit: null,
+        notes: [],
         checked: true,
         listed_week: null,
       },
@@ -583,10 +586,12 @@ describe("api scan", () => {
         publisher: "Journal B",
         country: null,
         published_at: "2027-01-04T09:00:00Z",
+        date_kind: "published",
         stage: "Trial",
         score: 55,
         summary: "Sort sentence",
         main_limit: null,
+        notes: [],
         checked: false,
         listed_week: null,
       },
@@ -598,6 +603,31 @@ describe("api scan", () => {
       expect(missing.statusCode).toBe(404);
       expect(missing.json()).toEqual({ detail: "Technology not found" });
     }
+  });
+
+  it("names the countries with no working source", async () => {
+    const recent = new Date("2027-01-05T04:00:00Z");
+    const old = new Date(now.getTime() - 61 * 86_400_000);
+
+    const seFailed = addPublisher({ name: "SE Failed", type: "media", country: "SE" });
+    addFeed(seFailed.id, { last_error: "HTTP 503", last_polled_at: recent });
+
+    const krFailed = addPublisher({ name: "KR Failed", type: "media", country: "KR" });
+    addFeed(krFailed.id, { last_error: "Timeout", last_polled_at: recent });
+    const krQuiet = addPublisher({ name: "KR Quiet", type: "journal", country: "KR" });
+    addFeed(krQuiet.id, { last_polled_at: recent, last_new_at: old, created_at: old });
+
+    const jpFailed = addPublisher({ name: "JP Failed", type: "media", country: "JP" });
+    addFeed(jpFailed.id, { last_error: "HTTP 500", last_polled_at: recent });
+    const jpWorking = addPublisher({ name: "JP Working", type: "journal", country: "JP" });
+    addFeed(jpWorking.id, { last_polled_at: recent, last_new_at: recent, created_at: old });
+
+    const chUnread = addPublisher({ name: "CH Unread", type: "journal", country: "CH" });
+    addFeed(chUnread.id, { last_polled_at: null });
+
+    const res = await get("/api/list");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().sources.countries_out).toEqual(["KR", "SE"]);
   });
 
   it("reports failed, quiet, unread and working sources", async () => {

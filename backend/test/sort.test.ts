@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Db } from "../src/db/index.ts";
 import { publications, technologies } from "../src/db/schema.ts";
 import { FakeLLM, LLMError } from "../src/llm.ts";
-import { scoreOf, sortPending, sourcePoints } from "../src/sort.ts";
+import { pointsOf, scoreOf, sortPending, sourcePoints } from "../src/sort.ts";
 import { technologyKey } from "../src/util.ts";
 import { testDb } from "./helpers.ts";
 
@@ -88,6 +88,15 @@ describe("sortPending", () => {
     expect(getPublication(db, university.id).score).toBe(72);
     expect(getPublication(db, company.id).score).toBe(67);
     expect(stats).toEqual({ sorted: 2, emerging: 2, sort_failed: 0 });
+  });
+
+  it("splits a score into points", () => {
+    const parts = { advance: 4, movement: 3, reach: 4 };
+    const points = pointsOf(parts, "university");
+    expect(points).toEqual({ advance: 32, movement: 18, reach: 16, source: 10 });
+    expect(points.advance + points.movement + points.reach + points.source).toBe(scoreOf(parts, "university"));
+    expect(scoreOf(parts, "university")).toBe(76);
+    expect(pointsOf(parts, "state_media").source).toBe(5);
   });
 
   it("links a followed technology and uses its field", async () => {

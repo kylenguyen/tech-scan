@@ -13,6 +13,7 @@ import {
   type Publisher,
   type Technology,
 } from "../db/schema.ts";
+import { pointsOf, type Points } from "../sort.ts";
 import { FIELDS, MSF_LINKS, PUBLISHER_TYPES, STAGES } from "../taxonomy.ts";
 import { textKey } from "../util.ts";
 import { weekStartFor, weekStartUtc } from "../week.ts";
@@ -40,10 +41,9 @@ export type ListEntryView = {
   whats_new: string;
   application: string | null;
   main_limit: string | null;
-  advance: number;
-  movement: number;
-  reach: number;
+  points: Points;
   score: number;
+  cautions: string[];
   notes: string[];
 };
 
@@ -63,7 +63,7 @@ export type WeeklyList = {
   week_start: string | null;
   weeks: string[];
   this_week: ThisWeek;
-  sources: { total: number; failed: number };
+  sources: { total: number; failed: number; countries_out: string[] };
   entries: ListEntryView[];
   last_scan: LastScan | null;
 };
@@ -84,10 +84,12 @@ export type TechnologyPublication = {
   publisher: string;
   country: string | null;
   published_at: string | null;
+  date_kind: "published" | "found" | "unknown";
   stage: string | null;
   score: number;
   summary: string;
   main_limit: string | null;
+  notes: string[];
   checked: boolean;
   listed_week: string | null;
 };
@@ -135,6 +137,24 @@ function entryNotes(pub: Publication): string[] {
   if (pub.publisher_type === "state_media") notes.push("State media. Performance claims need a second source");
   if (pub.read_from === "summary") notes.push("Only the abstract or summary could be read");
   return notes;
+}
+
+function entryCautions(pub: Publication): string[] {
+  const cautions: string[] = [];
+  if (pub.publisher_type === "company_research") cautions.push("Self-reported");
+  if (pub.publisher_type === "state_media") cautions.push("Needs a second source");
+  if (pub.read_from === "summary") cautions.push("Abstract only");
+  return cautions;
+}
+
+function countriesOut(sources: SourceView[]): string[] {
+  const working = new Set<string>();
+  const notWorking = new Set<string>();
+  for (const source of sources) {
+    if (source.status === "working") working.add(source.country);
+    else if (source.status !== "not_read") notWorking.add(source.country);
+  }
+  return [...notWorking].filter((country) => !working.has(country)).sort();
 }
 
 function lastScan(db: Db): LastScan | null {
@@ -194,10 +214,12 @@ function entryViews(db: Db, week: string, now: Date): ListEntryView[] {
       whats_new: pub.whats_new ?? "",
       application: pub.application,
       main_limit: pub.main_limit,
-      advance: pub.advance ?? 0,
-      movement: pub.movement ?? 0,
-      reach: pub.reach ?? 0,
+      points: pointsOf(
+        { advance: pub.advance ?? 0, movement: pub.movement ?? 0, reach: pub.reach ?? 0 },
+        pub.publisher_type,
+      ),
       score: pub.score ?? 0,
+      cautions: entryCautions(pub),
       notes: entryNotes(pub),
     };
   });
@@ -245,6 +267,7 @@ export function getWeeklyList(db: Db, now: Date, week: string | null, timezone: 
     sources: {
       total: sources.length,
       failed: sources.filter((source) => source.status === "failed").length,
+      countries_out: countriesOut(sources),
     },
     entries: target === null ? [] : entryViews(db, target, now),
     last_scan,
@@ -344,10 +367,12 @@ export function getTechnology(db: Db, id: number, now: Date): TechnologyDetail {
         publisher: pub.publisher_name,
         country: pub.country,
         published_at: iso(pub.published_at),
+        date_kind: pub.date_kind as TechnologyPublication["date_kind"],
         stage: pub.stage === null ? null : nameOf(STAGES, pub.stage),
         score: pub.score ?? 0,
         summary: pub.whats_new ?? pub.finding ?? "",
         main_limit: pub.main_limit,
+        notes: entryNotes(pub),
         checked: pub.check_passed === true,
         listed_week: row.listed_week,
       };

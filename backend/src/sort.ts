@@ -17,8 +17,24 @@ export function sourcePoints(publisherType: string): number {
   return publisherType === "company_research" || publisherType === "state_media" ? 5 : 10;
 }
 
+export type Points = { advance: number; movement: number; reach: number; source: number };
+
+/** The points behind a score. They add up to it. */
+export function pointsOf(
+  parts: { advance: number; movement: number; reach: number },
+  publisherType: string,
+): Points {
+  return {
+    advance: parts.advance * 8,
+    movement: parts.movement * 6,
+    reach: parts.reach * 4,
+    source: sourcePoints(publisherType),
+  };
+}
+
 export function scoreOf(parts: { advance: number; movement: number; reach: number }, publisherType: string): number {
-  return parts.advance * 8 + parts.movement * 6 + parts.reach * 4 + sourcePoints(publisherType);
+  const points = pointsOf(parts, publisherType);
+  return points.advance + points.movement + points.reach + points.source;
 }
 
 export type SortStats = { sorted: number; emerging: number; sort_failed: number };
