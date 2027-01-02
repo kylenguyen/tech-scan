@@ -373,6 +373,101 @@ describe("Weekly list page", () => {
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("moves through the list with the arrow keys", async () => {
+    stubWidth(true);
+    const user = userEvent.setup();
+    const entries = [
+      listEntry({ id: 42, position: 1, title: "First title" }),
+      listEntry({ id: 43, position: 2, title: "Second title" }),
+      listEntry({ id: 44, position: 3, title: "Third title" }),
+    ];
+    mockSignedIn(weeklyList({ entries }));
+
+    const { container } = renderWithProviders(<WeeklyListPage />, { route: "/" });
+    const overview = within(
+      await screen.findByRole("navigation", { name: "Publications in this list" }),
+    );
+    const first = overview.getByRole("link", { name: "First title" });
+    const second = overview.getByRole("link", { name: "Second title" });
+    const chosen = () =>
+      [...container.querySelectorAll(".weekly-selected article")].map((article) => article.id);
+
+    first.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(second).toHaveFocus();
+    expect(second).toHaveAttribute("aria-current", "true");
+    expect(chosen()).toEqual(["at-entry-43"]);
+
+    await user.keyboard("{ArrowUp}");
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-current", "true");
+    expect(chosen()).toEqual(["at-entry-42"]);
+
+    await user.keyboard("{ArrowUp}");
+    expect(first).toHaveFocus();
+    expect(chosen()).toEqual(["at-entry-42"]);
+
+    await user.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => {
+      expect(document.getElementById("at-entry-43")).toHaveFocus();
+    });
+  });
+
+  it("moves to the next entry from an entry's text", async () => {
+    stubWidth(true);
+    const user = userEvent.setup();
+    const entries = [
+      listEntry({ id: 42, position: 1, title: "First title" }),
+      listEntry({ id: 43, position: 2, title: "Second title" }),
+      listEntry({ id: 44, position: 3, title: "Third title" }),
+    ];
+    mockSignedIn(weeklyList({ entries }));
+
+    const { container } = renderWithProviders(<WeeklyListPage />, { route: "/" });
+    await screen.findByRole("heading", { level: 2, name: "First title" });
+    const chosen = () =>
+      [...container.querySelectorAll(".weekly-selected article")].map((article) => article.id);
+    const first = document.getElementById("at-entry-42") as HTMLElement;
+    const second = document.getElementById("at-entry-43") as HTMLElement;
+
+    first.focus();
+    await user.keyboard("{ArrowRight}");
+    await waitFor(() => {
+      expect(second).toHaveFocus();
+    });
+    expect(chosen()).toEqual(["at-entry-43"]);
+
+    await user.keyboard("{ArrowLeft}");
+    await waitFor(() => {
+      expect(first).toHaveFocus();
+    });
+    expect(chosen()).toEqual(["at-entry-42"]);
+
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(first).toHaveFocus();
+    expect(chosen()).toEqual(["at-entry-42"]);
+  });
+
+  it("leaves the arrow keys alone on a narrow screen", async () => {
+    const user = userEvent.setup();
+    const entries = [
+      listEntry({ id: 42, position: 1, title: "First title" }),
+      listEntry({ id: 43, position: 2, title: "Second title" }),
+      listEntry({ id: 44, position: 3, title: "Third title" }),
+    ];
+    mockSignedIn(weeklyList({ entries }));
+
+    renderWithProviders(<WeeklyListPage />, { route: "/" });
+    const overview = within(
+      await screen.findByRole("navigation", { name: "Publications in this list" }),
+    );
+    const first = overview.getByRole("link", { name: "First title" });
+
+    first.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(first).toHaveFocus();
+  });
+
   it("jumps to the entry on a narrow screen", async () => {
     const user = userEvent.setup();
     const entries = [

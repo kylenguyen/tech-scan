@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import type { JSX } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import type { JSX, KeyboardEvent, MouseEvent } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { ListEntryView, WeeklyList } from "../api/types";
 import { CopyButton } from "../components/CopyButton";
@@ -181,6 +181,7 @@ function Entry(props: { entry: ListEntryView }): JSX.Element {
 
 export default function WeeklyListPage(): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { hash } = useLocation();
   const wide = useWide();
   const week = searchParams.get("week");
@@ -234,6 +235,42 @@ export default function WeeklyListPage(): JSX.Element {
 
   const entries = data?.entries ?? [];
   const selected = entries.find((entry) => hash === `#entry-${entry.id}`) ?? entries[0];
+
+  const entryAddress = (id: number) => ({ search: searchParams.toString(), hash: `entry-${id}` });
+
+  /** A click made with the keyboard goes on to the entry's text. */
+  function readEntry(event: MouseEvent, id: number): void {
+    if (event.detail !== 0) return;
+    event.preventDefault();
+    void navigate(entryAddress(id), { replace: true });
+  }
+
+  /** How far an arrow key moves along the list, or 0 for any other key. */
+  function stepOf(event: KeyboardEvent, back: string, forward: string): number {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return 0;
+    return event.key === forward ? 1 : event.key === back ? -1 : 0;
+  }
+
+  function moveInList(event: KeyboardEvent<HTMLAnchorElement>, index: number): void {
+    const step = stepOf(event, "ArrowUp", "ArrowDown");
+    if (step === 0) return;
+    event.preventDefault();
+    const target = entries[index + step];
+    if (target === undefined) return;
+    const row = event.currentTarget.closest("li");
+    const next = step === 1 ? row?.nextElementSibling : row?.previousElementSibling;
+    next?.querySelector("a")?.focus();
+    void navigate(entryAddress(target.id), { replace: true, state: KEEP_SCROLL });
+  }
+
+  function moveInEntry(event: KeyboardEvent): void {
+    const step = stepOf(event, "ArrowLeft", "ArrowRight");
+    if (step === 0 || selected === undefined) return;
+    const target = entries[entries.indexOf(selected) + step];
+    if (target === undefined) return;
+    event.preventDefault();
+    void navigate(entryAddress(target.id), { replace: true });
+  }
 
   return (
     <div className={entries.length > 0 ? "weekly-page weekly-page--split" : "weekly-page"}>
@@ -296,16 +333,18 @@ export default function WeeklyListPage(): JSX.Element {
             ) : (
               <nav className="weekly-overview" aria-label="Publications in this list">
                 <ol>
-                  {entries.map((entry) => (
+                  {entries.map((entry, index) => (
                     <li key={entry.id}>
                       <span className="weekly-position">{entry.position}</span>
                       <div className="weekly-row">
                         {/* Beside the list, choosing an entry changes the pane and leaves the page where it is. */}
                         <Link
-                          to={{ search: searchParams.toString(), hash: `entry-${entry.id}` }}
+                          to={entryAddress(entry.id)}
                           replace={wide}
                           state={wide ? KEEP_SCROLL : undefined}
                           aria-current={wide && entry === selected ? "true" : undefined}
+                          onClick={wide ? (event) => readEntry(event, entry.id) : undefined}
+                          onKeyDown={wide ? (event) => moveInList(event, index) : undefined}
                         >
                           {entry.title_english ?? entry.title}
                         </Link>
@@ -327,13 +366,19 @@ export default function WeeklyListPage(): JSX.Element {
                     </li>
                   ))}
                 </ol>
+                {entries.length > 1 ? (
+                  <p className="weekly-keys">
+                    By keyboard: up and down change the entry, and Enter goes to its text. There,
+                    left and right change it.
+                  </p>
+                ) : null}
               </nav>
             )}
           </>
         )}
       </div>
       {entries.length > 0 ? (
-        <ol className="weekly-list">
+        <ol className="weekly-list" onKeyDown={wide ? moveInEntry : undefined}>
           {entries.map((entry) => (
             <li key={entry.id} className={entry === selected ? "weekly-selected" : undefined}>
               <Entry entry={entry} />
