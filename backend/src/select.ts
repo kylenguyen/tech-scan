@@ -3,6 +3,7 @@ import type { Db } from "./db/index.ts";
 import { listEntries, publications, technologies } from "./db/schema.ts";
 import { sourcePoints } from "./sort.ts";
 import { technologyKey } from "./util.ts";
+import { scanStart } from "./week.ts";
 
 export const LIST_SIZE = 10;
 export const MAX_PER_FIELD = 2;
@@ -56,7 +57,7 @@ export function chooseList(candidates: readonly Candidate[]): Candidate[] {
   return sorted.filter((candidate) => taken.has(candidate.id));
 }
 
-export function loadCandidates(db: Db, now: Date, windowDays: number): Candidate[] {
+export function loadCandidates(db: Db, now: Date, windowDays?: number): Candidate[] {
   const rows = db
     .select({
       id: publications.id,
@@ -87,7 +88,7 @@ export function loadCandidates(db: Db, now: Date, windowDays: number): Candidate
     )
     .all();
 
-  const cutoff = now.getTime() - windowDays * 86_400_000;
+  const cutoff = scanStart(now, windowDays).getTime();
   const candidates: Candidate[] = [];
 
   for (const row of rows) {

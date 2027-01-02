@@ -146,7 +146,7 @@ describe("collect", () => {
       .run();
     const publisher = addPublisher(db);
     addFeed(db, publisher.id);
-    const oldDate = new Date(NOW.getTime() - 91 * 86_400_000).toUTCString();
+    const oldDate = new Date(NOW.getTime() - 8 * 86_400_000).toUTCString();
     const xml = rssFeed([
       {
         title: "An old story that should not be saved at all",
@@ -192,7 +192,7 @@ describe("collect", () => {
       links: "/news/\\d+",
     });
     const pageHtml = `<html><body>
-      <div><a href="/news/1"><h3>Quantum link holds for 30 days</h3></a><span>3 December 2026</span></div>
+      <div><a href="/news/1"><h3>Quantum link holds for 30 days</h3></a><span>18 December 2026</span></div>
       <div><a href="/news/2">Second quantum story without any date</a></div>
     </body></html>`;
     const { fetcher } = makeFetcher(
@@ -209,7 +209,7 @@ describe("collect", () => {
       expect(row.summary).toBe("");
       expect(row.publisher_name).toBe("Quantum News");
     }
-    expect(rows[0].published_at).toEqual(new Date("2026-12-03T00:00:00.000Z"));
+    expect(rows[0].published_at).toEqual(new Date("2026-12-18T00:00:00.000Z"));
     expect(rows[0].date_kind).toBe("published");
     expect(rows[1].published_at).toBeNull();
     expect(rows[1].date_kind).toBe("unknown");
@@ -231,7 +231,7 @@ describe("collect", () => {
       `<Abstract><AbstractText>First part.</AbstractText><AbstractText>Second part.</AbstractText></Abstract>` +
       `<Affiliation>RIKEN, Wako, Japan.</Affiliation>` +
       `<Journal><Title>Science (New York, N.Y.)</Title><JournalIssue><PubDate><Year>2026</Year><Month>Dec</Month></PubDate></JournalIssue></Journal>` +
-      `<ArticleDate><Year>2026</Year><Month>12</Month><Day>9</Day></ArticleDate>` +
+      `<ArticleDate><Year>2026</Year><Month>12</Month><Day>19</Day></ArticleDate>` +
       `</Article></MedlineCitation>` +
       `<PubmedData><ArticleIdList><ArticleId IdType="doi">10.1/abc</ArticleId></ArticleIdList></PubmedData>` +
       `</PubmedArticle></PubmedArticleSet>`;
@@ -259,13 +259,13 @@ describe("collect", () => {
     expect(row.language).toBe("en");
     expect(row.title).toBe("Quantum devices work");
     expect(row.summary).toBe("First part. Second part.");
-    expect(row.published_at).toEqual(new Date("2026-12-09T00:00:00.000Z"));
+    expect(row.published_at).toEqual(new Date("2026-12-19T00:00:00.000Z"));
     expect(row.date_kind).toBe("published");
     expect(row.needs_page).toBe(true);
     const updated = getFeed(db, feed.id);
     expect(updated.last_new_at).toEqual(NOW);
     const search = fetch.requests.find((req) => req.url.includes("esearch.fcgi"));
-    expect(new URL(search!.url).searchParams.get("mindate")).toBe("2026/09/25");
+    expect(new URL(search!.url).searchParams.get("mindate")).toBe("2026/12/17");
   });
 
   it("dates an undated item only after the first reading", async () => {

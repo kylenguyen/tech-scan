@@ -8,8 +8,8 @@ import type { Fetcher } from "./fetch/http.ts";
 import { MAX_TEXT_CHARS } from "./fetch/pages.ts";
 import { normaliseUrl } from "./fetch/text.ts";
 import { textKey } from "./util.ts";
+import { scanStart } from "./week.ts";
 
-export const COLLECT_DAYS = 90;
 const MAX_ITEMS = 200;
 
 export type FeedItem = {
@@ -64,9 +64,7 @@ export async function readFeed(
 ): Promise<{ items: FeedItem[]; etag: string | null; last_modified: string | null } | null> {
   if (feed.kind === "pubmed") {
     if (!feed.country) throw new Error("Feed without country");
-    const days = feed.last_new_at ? 30 : COLLECT_DAYS;
-    const from = new Date(now.getTime() - days * 86_400_000);
-    const papers = await searchPapers(fetcher, feed.country, from, now);
+    const papers = await searchPapers(fetcher, feed.country, scanStart(now), now);
     return {
       items: finishItems(
         papers.map((paper) => ({
@@ -172,7 +170,7 @@ export async function collect(db: Db, fetcher: Fetcher, now: Date): Promise<Coll
       .all()
       .map((row) => row.title_key),
   );
-  const oldest = now.getTime() - COLLECT_DAYS * 86_400_000;
+  const oldest = scanStart(now).getTime();
 
   for (const { feed, publisher } of due) {
     const hadNewBefore = feed.last_new_at !== null;

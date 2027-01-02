@@ -180,7 +180,7 @@ describe("makeWeeklyList", () => {
       title: "Second week item",
       field: "robotics",
       score: 80,
-      published_at: new Date("2027-01-05T00:00:00Z"),
+      published_at: new Date("2027-01-06T00:00:00Z"),
     });
     const day2 = await makeWeeklyList(
       db,
@@ -214,51 +214,24 @@ describe("makeWeeklyList", () => {
     expect(entries.map((entry) => entry.publication_id)).toEqual([first.id, second.id]);
   });
 
-  it("looks back 90 days for the first list and 30 after", async () => {
+  it("looks back 7 days for every list", async () => {
     const db = testDb();
     const pages = new Map<string, string>();
-    const oldFirst = addPublication(db, pages, {
-      title: "Old first item",
-      field: "quantum",
-      score: 70,
-      published_at: new Date("2026-11-07T00:00:00Z"),
-    });
     const llm = makeLLM();
+    const add = (title: string, date: string) =>
+      addPublication(db, pages, { title, published_at: new Date(`${date}T00:00:00Z`) });
+    const list = (now: string) => makeWeeklyList(db, makeFetcher(pages), llm, new Date(now), "Asia/Singapore");
 
-    const first = await makeWeeklyList(
-      db,
-      makeFetcher(pages),
-      llm,
-      new Date("2027-01-06T02:00:00Z"),
-      "Asia/Singapore",
-    );
-    expect(first).toMatchObject({ list_made: true, listed: 1 });
-    expect(db.select().from(listEntries).all().map((entry) => entry.publication_id)).toEqual([oldFirst.id]);
+    add("Old first item", "2026-12-29");
+    const first = add("Recent first item", "2026-12-30");
+    expect(await list("2027-01-06T02:00:00Z")).toMatchObject({ list_made: true, listed: 1, checked: 1 });
 
-    const oldSecond = addPublication(db, pages, {
-      title: "Old second item",
-      field: "robotics",
-      score: 80,
-      published_at: new Date("2026-11-14T00:00:00Z"),
-    });
-    const second = await makeWeeklyList(
-      db,
-      makeFetcher(pages),
-      llm,
-      new Date("2027-01-13T02:00:00Z"),
-      "Asia/Singapore",
-    );
-    expect(second).toEqual({
-      list_week: "2027-01-11",
-      list_made: false,
-      listed: 0,
-      checked: 0,
-      check_failed: 0,
-      check_errors: 0,
-    });
-    const entries = db.select().from(listEntries).all();
-    expect(entries.map((entry) => entry.publication_id)).toEqual([oldFirst.id]);
-    expect(entries.some((entry) => entry.publication_id === oldSecond.id)).toBe(false);
+    add("Old second item", "2027-01-05");
+    const second = add("Recent second item", "2027-01-06");
+    expect(await list("2027-01-13T02:00:00Z")).toMatchObject({ list_made: true, listed: 1, checked: 1 });
+
+    const entries = db.select().from(listEntries).orderBy(asc(listEntries.id)).all();
+    expect(entries.map((entry) => entry.publication_id)).toEqual([first.id, second.id]);
   });
 
   it("respects the limits after a check changes the technology", async () => {

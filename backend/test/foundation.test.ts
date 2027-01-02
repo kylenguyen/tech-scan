@@ -3,7 +3,7 @@ import { iso } from "../src/api/schemas.ts";
 import { quoteFound } from "../src/quotes.ts";
 import { FIELDS, STAGES, codeNamed } from "../src/taxonomy.ts";
 import { textKey, technologyKey } from "../src/util.ts";
-import { weekStartFor, weekStartUtc } from "../src/week.ts";
+import { scanStart, weekStartFor, weekStartUtc } from "../src/week.ts";
 import { listEntries, publications, publishers } from "../src/db/schema.ts";
 import { testDb } from "./helpers.ts";
 
@@ -29,6 +29,10 @@ describe("foundation", () => {
     expect(weekStartFor(new Date("2026-12-20T17:00:00Z"), "Asia/Singapore")).toBe("2026-12-21");
     expect(weekStartFor(new Date("2026-12-20T15:00:00Z"), "Asia/Singapore")).toBe("2026-12-14");
     expect(weekStartUtc("2026-12-21", "Asia/Singapore").toISOString()).toBe("2026-12-20T16:00:00.000Z");
+  });
+
+  it("looks back 7 whole days", () => {
+    expect(scanStart(new Date("2027-01-02T13:00:00Z")).toISOString()).toBe("2026-12-26T00:00:00.000Z");
   });
 
   it("finds quotes despite small differences", () => {

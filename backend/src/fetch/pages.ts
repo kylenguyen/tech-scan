@@ -1,9 +1,9 @@
 import { and, asc, eq } from "drizzle-orm";
-import { COLLECT_DAYS } from "../collect.ts";
 import type { Db } from "../db/index.ts";
 import { publications } from "../db/schema.ts";
 import { outsideLinks, pageDate } from "../discover/page.ts";
 import { textKey } from "../util.ts";
+import { scanStart } from "../week.ts";
 import { FetchError, type Fetcher } from "./http.ts";
 import { htmlToText, pdfToText } from "./text.ts";
 
@@ -56,7 +56,7 @@ export async function openPages(db: Db, fetcher: Fetcher, limit: number, now: Da
     .orderBy(asc(publications.id))
     .limit(limit)
     .all();
-  const cutoff = now.getTime() - COLLECT_DAYS * 86_400_000;
+  const cutoff = scanStart(now).getTime();
 
   for (const publication of waiting) {
     let page: PageContent | null = null;

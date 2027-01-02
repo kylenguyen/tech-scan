@@ -43,15 +43,13 @@ export async function makeWeeklyList(
     };
   }
 
-  const anyEntry = db.select({ id: listEntries.id }).from(listEntries).limit(1).get();
-  const windowDays = anyEntry === undefined ? 90 : 30;
   const errored = new Set<number>();
   let checked = 0;
   let checkFailed = 0;
   let checkErrors = 0;
 
   function candidates(): Candidate[] {
-    return loadCandidates(db, now, windowDays).filter((candidate) => !errored.has(candidate.id));
+    return loadCandidates(db, now).filter((candidate) => !errored.has(candidate.id));
   }
 
   for (;;) {

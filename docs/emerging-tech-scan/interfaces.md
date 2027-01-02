@@ -204,7 +204,7 @@ Values of `publications.status`:
 | `new` | waiting for its page or for the sort |
 | `sorted` | emerging, with scores |
 | `not_emerging` | the sort said no |
-| `too_old` | its page shows a date more than 90 days ago |
+| `too_old` | its page shows a date more than 7 days ago |
 | `no_date` | no date could be found |
 | `sort_failed` | the sort failed three times |
 

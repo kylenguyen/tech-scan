@@ -27,7 +27,7 @@ uses, and drugs or pure science with no stated route to a technology.
 The server runs one scan a day (`TECHSCAN_RUN_INTERVAL_HOURS`). Code is in `backend/src`.
 
 1. **Collect** (`collect.ts`): read feeds, news pages without a feed, and a PubMed search of 22 journals by author
-   country. Items older than 90 days are skipped.
+   country. Items older than 7 days are skipped.
 2. **Open pages** (`fetch/pages.ts`): when a source gives only a title or no date, read the page first. robots.txt is
    respected, and refusals are not worked around.
 3. **Sort** (`sort.ts`): decide whether an item is emerging, link it to a technology, and score it.
@@ -45,8 +45,8 @@ The server runs one scan a day (`TECHSCAN_RUN_INTERVAL_HOURS`). Code is in `back
 | Source | 10 points, or 5 for company research and state media | |
 
 A publication needs 50 of 100 points. The best one in each field comes first, then the next highest, with at most two in
-a field and one for a technology. Lists cover the last 30 days, and the first one 90. Nothing is listed twice, and a
-short list is not filled with weak items.
+a field and one for a technology. Each list covers the 7 days before its scan (`SCAN_DAYS` in `week.ts`). Nothing is
+listed twice, and a short list is not filled with weak items.
 
 The link to MSF is a label for a later discussion. The sort and check prompts do not mention MSF, and the ranking never
 reads the label.

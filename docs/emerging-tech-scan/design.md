@@ -43,7 +43,7 @@ flowchart LR
 ### Collect
 
 - A feed is due when it was last read 20 hours ago or more.
-- Items older than 90 days are not saved. At most 200 items are read from one feed.
+- Items older than 7 days, counted in whole UTC days, are not saved. At most 200 items are read from one feed.
 - A publication is saved once: not again for the same address, nor for the same title key of 20 characters or more.
 - A date later than now becomes now.
 - An item without a date gets the time it was found, but only when its feed has given new items before. On a feed's first
@@ -64,8 +64,9 @@ The sort and check prompts never mention MSF. `select.ts` and `sort.ts` never re
 
 ### Select
 
-1. Candidates are sorted publications with a field and a technology, a score of 50 or more, published in the last 30 days
-   (90 for the first list ever), never listed, and not failed in a check.
+1. Candidates are sorted publications with a field and a technology, a score of 50 or more, published in the 7 days
+   before the scan, never listed, and not failed in a check. An original found through a recent story counts from the
+   day it was found.
 2. Order them by score, then source points, then newest date, then lowest id.
 3. Take the best candidate of each field, in that order. Then take the next best.
 4. Never more than 10 in all, 2 in a field or 1 for a technology.
